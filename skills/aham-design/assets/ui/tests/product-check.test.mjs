@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync, mkdirSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {check, compare, lowered, BREAKPOINTS} from '../scripts/product-check.mjs';
+import {check, compare, lowered, badStyles, BREAKPOINTS} from '../scripts/product-check.mjs';
 
 function product(files) {
   const dir = mkdtempSync(join(tmpdir(), 'aham-product-'));
@@ -31,6 +31,16 @@ test('hard rules fail on the first inline style or small font', () => {
   const {errors} = check(config, dir);
   assert.equal(errors.length, 2, errors.join('\n'));
   assert.ok(errors.some(e => e.includes('style=')) && errors.some(e => e.includes('小于 12px')));
+});
+
+test('style= is allowed only for a column width on <col> and for custom properties', () => {
+  assert.equal(badStyles('<colgroup><col style="width:96px"><col style="width: 22%"><col></colgroup>'), 0);
+  assert.equal(badStyles('<div class="wb-tree" style="--wb-level:2"></div><i style="--p: ${n / 100}; --q:1"></i>'), 0);
+  assert.equal(badStyles('<span style="width:40%"></span>'), 1, 'width on anything but <col>');
+  assert.equal(badStyles('<col style="width:96px;color:red">'), 1, 'a <col> that does more than set its width');
+  assert.equal(badStyles('<p style="margin:0">a</p><div style="">b</div>'), 2);
+  const dir = product({'templates/a.html': '<table><colgroup><col style="width:120px"></colgroup></table><div style="--wb-expand-cols:3"></div>'});
+  assert.deepEqual(check({templates: ['templates']}, dir).errors, []);
 });
 
 test('counted rules: wording, events, plus buttons, colours, breakpoints', () => {

@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="_preview.css">
   <style>
 .pv .wb-palette.pv-static { display: block; width: 560px; max-width: 100%; }
+.pv .wb-palette.pv-static.pv-w360 { width: 360px; }
 .pv-toasts { display: grid; gap: 8px; width: 360px; max-width: 100%; }
 .pv-keys { width: 100%; }
 .pv-keys td:first-child { width: 180px; }
@@ -23,7 +24,7 @@
     <div class="pv-label">命令面板 · 根列表与子列表</div>
     <div class="pv-row">
       <div><div class="wb-palette pv-static" id="pv-palette-root"><div class="wb-palette-context"><span class="wb-palette-chip"><span class="wb-meta">PRJ-2026-0033</span><span>东湖仓库货架更新</span><button type="button" tabindex="-1" aria-label="移除上下文" data-i="close"></button></span></div><div class="wb-palette-body"><div></div></div></div><span class="pv-cap">根列表：上下文标签、分组标题、快捷键提示、带「…」的命令有箭头</span></div>
-      <div><div class="wb-palette pv-static" id="pv-palette-sub" style="width:360px"><div class="wb-palette-body"><div></div></div></div><span class="pv-cap">子列表：原地替换，Esc 或空搜索框退格返回</span></div>
+      <div><div class="wb-palette pv-static pv-w360" id="pv-palette-sub"><div class="wb-palette-body"><div></div></div></div><span class="pv-cap">子列表：原地替换，Esc 或空搜索框退格返回</span></div>
     </div>
     <div><button type="button" class="wb-btn sm" id="pv-open-palette">打开命令面板</button> <span class="wb-meta">也可以按 <kbd class="wb-kbd" id="pv-mod-k"></kbd></span></div>
   </section>
@@ -38,7 +39,7 @@
 
   <section class="pv-story">
     <div class="pv-label">表格内直接改属性 · 可点击</div>
-    <div class="pv-frame"><table class="wb-table wb-list-table" id="pv-table" style="min-width:0">
+    <div class="pv-frame"><table class="wb-table wb-list-table pv-fit" id="pv-table">
       <colgroup><col><col style="width:120px"><col style="width:120px"></colgroup>
       <thead><tr><th scope="col">名称</th><th scope="col">负责人</th><th scope="col">阶段</th></tr></thead>
       <tbody></tbody>
@@ -69,7 +70,7 @@
 
   <section class="pv-story">
     <div class="pv-label">保留快捷键 · 取自 components/shortcuts.json</div>
-    <div class="pv-frame"><table class="wb-table pv-keys" style="min-width:0"><thead><tr><th scope="col">按键</th><th scope="col">作用</th></tr></thead><tbody id="pv-keys"><tr><td colspan="2">通过本地服务打开本页可显示保留键表。</td></tr></tbody></table></div>
+    <div class="pv-frame"><table class="wb-table pv-keys pv-fit"><thead><tr><th scope="col">按键</th><th scope="col">作用</th></tr></thead><tbody id="pv-keys"><tr><td colspan="2">通过本地服务打开本页可显示保留键表。</td></tr></tbody></table></div>
   </section>
 </main>
 </div>
