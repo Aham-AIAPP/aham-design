@@ -94,7 +94,7 @@ python3 -c "import sys; sys.path.insert(0, '${CLAUDE_SKILL_DIR}/../aham-word/scr
 2. 新设计和改版先按 `assets/ui/rules/9-验收.md` 9.6 出方案，用户确认后再写页面。
 3. 复制 `assets/ui/` 的 `aham.css`、`aham.js`、`aham.d.ts` 和 `assets/` 目录，页面只引用这两个文件，写法以 `assets/ui/examples/` 的示例页为准。
 4. 颜色、字号、间距、圆角和尺寸只用 `var(--wb-*)`，不写十六进制色值和像素字号。
-5. 交付前按 app.md 的「交付前自查」和 9.5 的十二项核对。
+5. 交付前按 app.md 的「交付前自查」和 9.5 的十四项核对。
 
 ## Excel 表格
 

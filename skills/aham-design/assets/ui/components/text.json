@@ -9,18 +9,21 @@
   "classes": [
     "wb-meta",
     "wb-note",
-    "wb-link"
+    "wb-link",
+    "wb-code"
   ],
   "markup": {
     "meta": "<span class=\"wb-meta\">2026-10-25 更新</span>",
     "note": "<p class=\"wb-note\">只显示最近 90 天的记录。</p>",
-    "link": "<button type=\"button\" class=\"wb-link\">查看全部</button>"
+    "link": "<button type=\"button\" class=\"wb-link\">查看全部</button>",
+    "code": "<span class=\"wb-code\">wms.receipt.read</span>"
   },
   "rules": [
     "元数据和说明用次要文字色 --wb-muted",
     "正文链接用正文色加 1px 下划线，悬停时下划线变成正文色",
     "链接不用主色",
-    "像链接的按钮用 button.wb-link，跳转用 a.wb-link"
+    "像链接的按钮用 button.wb-link，跳转用 a.wb-link",
+    "代码、权限标识、文件路径用 .wb-code（等宽字体 --wb-mono）；金额、编号和日期不用"
   ],
   "accessibility": [
     "次要文字对白底达到 4.5:1"

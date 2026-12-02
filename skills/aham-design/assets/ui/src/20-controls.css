@@ -11,6 +11,8 @@
 :where(.aham-workbench) :is(.wb-meta,.wb-crumbs-meta){color:var(--wb-muted)}
 /* Tabular figures for amounts and quantities only: in codes and dates they widen the hyphen (rules/2-视觉.md 2.4). */
 :where(.aham-workbench) .wb-tnum{font-variant-numeric:tabular-nums}
+/* Code, permission keys and file paths: text checked character by character (rules/2-视觉.md 2.4). */
+:where(.aham-workbench) .wb-code{font-family:var(--wb-mono)}
 :where(.aham-workbench) .wb-note{display:block;color:var(--wb-muted);margin-block-start:var(--wb-s5)}
 /* Buttons: secondary ones are a filled surface with no outline (Claude client); the primary carries the one blue. */
 :where(.aham-workbench) .wb-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:var(--wb-icon-gap);border:0;border-radius:var(--wb-control-radius);background:var(--wb-button);color:var(--wb-ink);height:var(--wb-control);padding:0 var(--wb-s3);white-space:nowrap}

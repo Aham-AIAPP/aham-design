@@ -14,7 +14,8 @@
 //   "avoid": ["不用的说法", {"text": "说明", "pattern": "正则"}]}]}]}. A group named "AI" is not checked on
 //   technical pages.
 //
-// Hard rules fail on the first occurrence: style= in a template, a font size under 12px in a style sheet.
+// Hard rules fail on the first occurrence: style= in a template, a font size under 12px in a style sheet. Two forms of
+// style= are allowed: a column width on <col>, and an attribute that only sets custom properties (--name: value).
 // Counted rules may only go down: colour literals, event attributes, "＋" buttons, 请/您/抱歉, avoided words,
 // breakpoints outside rules/4-页面.md 4.11. --write-baseline records the counts; an existing baseline is
 // only ever lowered.
@@ -30,7 +31,16 @@ const COLOR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(/g;
 const SMALL_FONT = /font(?:-size)?\s*:[^;}]*?(?<![\d.])(?:[0-9]|1[01])(?:\.\d+)?px/;
 const EVENT_ATTR = /\son(?:click|change|submit|input|keydown|keyup|focus|blur)=["']/g;
 const PLUS_BUTTON = /<(button|a)\b[^>]*>\s*[＋+](?:\s*<\/\1>|\s*[^\s<])/g;
-const STYLE_ATTR = /\sstyle=["']/g;
+const STYLE_ATTR = /<([a-zA-Z][\w-]*)\b[^>]*?\sstyle=(["'])([\s\S]*?)\2/g;
+// A style attribute is allowed when it only sets custom properties, or when it is a <col> that only sets its width.
+export function styleAllowed(tag, body) {
+  const decls = body.split(';').map(d => d.trim()).filter(Boolean);
+  if (!decls.length) return false;
+  const custom = d => /^--[\w-]+\s*:/.test(d);
+  if (decls.every(custom)) return true;
+  return tag.toLowerCase() === 'col' && decls.every(d => custom(d) || /^width\s*:/.test(d));
+}
+export const badStyles = text => [...text.matchAll(STYLE_ATTR)].filter(m => !styleAllowed(m[1], m[3])).length;
 const BREAKPOINT = /@media[^{]*?\(\s*(?:max|min)-width\s*:\s*(\d+)px/g;
 
 function walk(dir, exts) {
@@ -69,7 +79,7 @@ export function check(config, baseDir) {
 
   const markup = templates.map(f => [f, stripMarkupComments(readFileSync(f, 'utf8'))]);
   for (const [f, text] of markup) {
-    if (count(text, STYLE_ATTR)) errors.push(`${rel(f)}: 写了 style=，改用 Aham 的类名和变量（9.9）`);
+    if (badStyles(text)) errors.push(`${rel(f)}: 写了 style=，改用 Aham 的类名和变量（9.9）`);
     counts.events += count(text, EVENT_ATTR);
     counts.plus_buttons += count(text, PLUS_BUTTON);
   }

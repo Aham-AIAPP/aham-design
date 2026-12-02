@@ -52,7 +52,7 @@ function aiHtml() {
   if (view === 'partner' && scene.ai !== 'confirmed') return '';
   const status = { pending: ['wait', '待确认'], confirmed: ['success', '已确认'], rejected: ['danger', '已驳回'] }[scene.ai];
   const foot = scene.ai === 'pending'
-    ? '<div class="wb-ai-actions"><button type="button" class="wb-btn sm primary" data-action="ai-confirm">确认判断</button><button type="button" class="wb-btn sm" data-action="ai-reject">驳回</button></div>'
+    ? '<div class="wb-ai-actions"><button type="button" class="wb-btn sm primary" data-action="ai-confirm">确认判断</button><button type="button" class="wb-btn sm ghost" data-action="ai-reject">驳回</button></div>'
     : `<p class="wb-ai-sources">${scene.ai === 'confirmed' ? `${esc(scene.aiBy)}确认 · 10-25` : `${esc(scene.aiBy)}驳回 · 10-25：${esc(scene.aiReason)}`}</p>`;
   return `<section class="wb-detail-section" aria-labelledby="ai-title"><div class="wb-ai">
     <div class="wb-ai-head"><span class="wb-ai-mark">${icon('ai')}<span>AI</span></span><h2 class="wb-ai-title" id="ai-title">可行性判断</h2><span class="wb-status" data-tone="${status[0]}"><b></b><span>${status[1]}</span></span></div>

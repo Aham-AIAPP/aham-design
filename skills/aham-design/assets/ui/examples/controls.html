@@ -17,6 +17,10 @@ body{margin:0}
 .gl-field>span:first-child{color:var(--wb-muted)}
 .gl-field .wb-field{width:100%}
 .gl-stack{display:grid;gap:var(--wb-s2)}
+.gl-field.gl-wide{grid-column:1/-1}
+.gl-stack .wb-skeleton:nth-child(1){width:40%}
+.gl-stack .wb-skeleton:nth-child(2){width:72%}
+.gl-stack .wb-skeleton:nth-child(3){width:56%}
 @media (max-width:640px){.gl-grid{grid-template-columns:minmax(0,1fr)}}
 </style></head>
 <body>
@@ -58,7 +62,7 @@ body{margin:0}
       <div class="gl-field" data-state="error"><span id="g-err">现场联系人<span class="wb-form-required" aria-hidden="true">*</span></span><input class="wb-field" aria-labelledby="g-err" aria-invalid="true" placeholder="姓名 · 部门"><span class="wb-form-hint is-error">必填，未填写</span></div>
       <div class="gl-field"><span>负责人</span><span class="wb-value">林悦 · 设施组</span></div>
       <label class="gl-field"><span>联系人</span><select class="wb-field" disabled><option>先选项目</option></select></label>
-      <label class="gl-field" style="grid-column:1/-1"><span>备注</span><textarea class="wb-field" rows="3">灯位以现场确认清单为准。</textarea></label>
+      <label class="gl-field gl-wide"><span>备注</span><textarea class="wb-field" rows="3">灯位以现场确认清单为准。</textarea></label>
     </div>
     <div class="gl-row"><input class="wb-field sm" placeholder="小号，用在工具栏" aria-label="小号输入框"><select class="wb-field sm" aria-label="小号下拉"><option>按更新时间</option><option>按金额</option></select></div>
     <p class="gl-cap">标签在上，值在下。必填的星号只在编辑时出现。金额靠右，用等宽数字，单位跟在框外。系统生成的值显示成文字。暂时不能选的控件禁用，并在框里写明条件。</p>
@@ -193,9 +197,9 @@ body{margin:0}
   <section aria-labelledby="g-skeleton">
     <h2 id="g-skeleton">占位加载</h2>
     <div class="gl-stack" aria-busy="true" aria-label="正在加载">
-      <span class="wb-skeleton" style="width:40%"></span>
-      <span class="wb-skeleton" style="width:72%"></span>
-      <span class="wb-skeleton" style="width:56%"></span>
+      <span class="wb-skeleton"></span>
+      <span class="wb-skeleton"></span>
+      <span class="wb-skeleton"></span>
     </div>
     <p class="gl-cap">首次加载时在内容的位置画同尺寸的灰块，以 2 秒为周期整体变淡再恢复。1 秒内能完成的不显示。</p>
   </section>

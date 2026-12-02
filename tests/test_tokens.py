@@ -57,7 +57,7 @@ class StructureTests(unittest.TestCase):
             [key for key in RAW if not key.startswith("$")],
             ["color", "font", "size", "line", "radius", "shadow", "layout", "role"],
         )
-        self.assertEqual(RAW["$meta"]["version"], "1.1.0")
+        self.assertEqual(RAW["$meta"]["version"], "1.2.0")
 
     def test_every_value_has_a_description(self):
         missing = [path for path, node in LEAVES.items() if not str(node.get("$description") or "").strip()]

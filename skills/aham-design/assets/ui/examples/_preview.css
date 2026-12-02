@@ -14,3 +14,9 @@ body{margin:0}
 .pv-frame .wb-header-row:last-child{border-bottom:0}
 .pv-cap{display:block;margin-block-start:var(--wb-s2);color:var(--wb-muted);font-size:var(--wb-text-xs)}
 .pv .wb-popover.pv-static,.pv .pv-static{position:static;max-height:none;margin:0}
+/* Fixed preview widths: a component shown at the width it gets in a real page. */
+.pv .pv-w420{width:420px}
+.pv .pv-w460{width:460px}
+/* A table that fits its frame instead of keeping the page minimum (--wb-table-min). */
+.pv .wb-table.pv-fit{min-width:0}
+.pv .pv-cap.pv-flush{margin:0}
