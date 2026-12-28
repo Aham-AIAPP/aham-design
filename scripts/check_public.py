@@ -70,7 +70,7 @@ def load_terms() -> list[str]:
 
 
 def _git(*args: str) -> str:
-    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, encoding="utf-8", check=True).stdout
 
 
 def _git_bytes(*args: str) -> bytes:
@@ -216,4 +216,6 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):  # Windows 控制台的编码可能打不出中文
+        stream.reconfigure(encoding="utf-8")
     sys.exit(main(sys.argv[1:]))
