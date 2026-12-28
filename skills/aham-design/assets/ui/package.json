@@ -37,8 +37,7 @@
     "test:studio": "node qa/run-studio.mjs",
     "test:eval": "node qa/eval/selftest.mjs",
     "shots": "node qa/screenshots.mjs",
-    "lab": "node scripts/serve.mjs",
-    "manifest": "node scripts/manifest.mjs"
+    "lab": "node scripts/serve.mjs"
   },
   "engines": {
     "node": ">=20"

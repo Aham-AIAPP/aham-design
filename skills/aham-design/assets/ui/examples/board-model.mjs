@@ -15,6 +15,6 @@ export function feed(t, mode = 'live', set = 'normal') {
 export function view(snapshot, now) {
   const age = now - snapshot.at, lines = snapshot.lines.map(l => ({ ...l, rate: l.made === null ? null : l.made / l.plan }));
   const known = lines.filter(l => l.made !== null);
-  return { age, stale: age >= STALE_AFTER, lines, missing: lines.length - known.length, made: known.reduce((n, l) => n + l.made, 0), plan: known.reduce((n, l) => n + l.plan, 0) };
+  return { age, stale: age >= STALE_AFTER, lines, missing: lines.length - known.length, made: known.length ? known.reduce((n, l) => n + l.made, 0) : null, plan: known.reduce((n, l) => n + l.plan, 0) };
 }
 export const ageText = s => (s < 60 ? `${s} 秒前` : `${Math.floor(s / 60)} 分钟前`);

@@ -35,8 +35,11 @@ async function build() {
     if (!r) continue;
     v.style = v.doc.head.appendChild(v.doc.createElement('style'));
     v.mark = v.doc.head.appendChild(v.doc.createElement('style'));
+    r.dataset.theme = cond.theme;
     r.addEventListener('aham:change', () => { const other = views.find(o => o !== v), to = other && frameRoot(other)?.sceneState; if (to && r.sceneState) to.set(r.sceneState.get()); check(); });
     v.doc.addEventListener('click', e => onFrameClick(v, e), true);
+    // 在画布里切换主题，两边一起换。
+    new v.win.MutationObserver(() => { const t = r.dataset.theme; if (views === next && ['light', 'dark'].includes(t) && t !== cond.theme) { cond.theme = t; $('#theme').value = t; changed(); } }).observe(r, { attributeFilter: ['data-theme'] });
   }
   paint(); layout();
 }
@@ -126,7 +129,7 @@ function params() {
     const input = p.kind === 'color' ? `<span class="st-pair"><input type="color" data-key="${key}" value="${now}" aria-label="${p.label}取色"><input class="wb-field sm wb-code" data-key="${key}" value="${now}" aria-label="${p.label}"></span>`
       : p.kind === 'px' ? `<input class="wb-field sm" type="number" data-key="${key}" value="${parseInt(now, 10)}" min="${p.min}" max="${p.max}" aria-label="${p.label}（px）">`
         : `<select class="wb-field sm" data-key="${key}" aria-label="${p.label}">${p.options.map(([v, l]) => `<option value="${esc(v)}"${(changes[key]?.value ?? '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
-    return `<div class="st-param"${key in changes ? ' data-changed' : ''}><span>${p.label}<small>${from ? from.key : `data-${p.name}`}</small></span>${input}</div>`;
+    return `<div class="st-param"${key in changes ? ' data-changed' : ''}><span>${p.label}<small>${from ? from.key : `data-${p.name}`}${p.note ? `，${p.note}` : ''}</small></span>${input}</div>`;
   }).join('')}</details>`).join('');
 }
 const labelOf = key => `${paramOf(key).label}${key.startsWith('dark:') ? '（深色）' : ''}`;
@@ -191,7 +194,7 @@ async function start() {
   $('#fail').addEventListener('change', e => { cond.fail = e.target.checked; build(); });
   $('#zoom').addEventListener('change', e => { cond.zoom = e.target.value; layout(); });
   $('#mode').addEventListener('click', e => { const m = e.target.dataset.mode; if (m) { cond.mode = m; layout(); } });
-  $('#restart').addEventListener('click', () => { try { sessionStorage.removeItem('aham-ui:inspection-drafts:v1'); } catch { /* 没有存储 */ } build(); });
+  $('#restart').addEventListener('click', () => { try { Object.keys(localStorage).filter(k => k.startsWith('aham-ui:inspection-drafts:')).forEach(k => localStorage.removeItem(k)); } catch { /* 没有存储 */ } build(); });
   $('#undo').addEventListener('click', () => { history.undo(); changed(); });
   $('#redo').addEventListener('click', () => { history.redo(); changed(); });
   $('#reset').addEventListener('click', () => { history.reset(); changed(); });

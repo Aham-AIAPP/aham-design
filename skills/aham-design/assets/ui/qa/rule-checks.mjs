@@ -46,11 +46,12 @@ export function checkPage({touch = false, min = 44} = {}) {
     regions.set(key, [...(regions.get(key) ?? []), b]);
   }
   for (const [key, list] of regions) if (list.length > 1) for (const b of list.slice(1)) add('BTN-01', b, key === null ? `没有标出任务区域，页面上有 ${list.length} 个主按钮，要人看是不是同一件事` : `这个区域有 ${list.length} 个主按钮`, key === null ? 'review' : undefined);
-  for (const b of all('button,a.wb-btn')) if (!names(b) && !b.textContent.trim() && !b.title) add('BTN-02', b, '没有文字，也没有 aria-label');
+  for (const b of all('button,a.wb-btn')) if (!names(b) && !b.textContent.trim() && !b.title && !b.querySelector('img[alt]:not([alt=""])')) add('BTN-02', b, '没有文字，也没有 aria-label');
 
-  for (const f of all('input:not([type=hidden]),select,textarea')) {
-    const own = f.labels?.length ? [...f.labels].map(l => l.textContent.trim()).join('') : '';
-    if (!names(f) && !own) add('FLD-01', f, f.placeholder ? '只有占位文字' : '没有标签');
+  for (const f of all('input:not([type=hidden],[type=submit],[type=button],[type=reset],[type=image]),select,textarea')) {
+    // 标签里的选项和输入内容不算标签文字。
+    const own = [...(f.labels ?? [])].map(l => { const c = l.cloneNode(true); c.querySelectorAll('select,textarea').forEach(x => x.remove()); return c.textContent.trim(); }).join('');
+    if (!names(f) && !own && !f.title.trim()) add('FLD-01', f, f.placeholder ? '只有占位文字' : '没有标签');
     if (f.getAttribute('aria-invalid') === 'true') {
       const text = (f.getAttribute('aria-describedby') ?? f.getAttribute('aria-errormessage') ?? '').split(/\s+/).filter(Boolean).map(id => document.getElementById(id)?.textContent.trim()).join('');
       if (!text && !f.closest('label')?.querySelector('.wb-value-error,[role=alert]')?.textContent.trim()) add('FLD-02', f, '标成了错误，没有写原因');
@@ -86,16 +87,22 @@ export function checkPage({touch = false, min = 44} = {}) {
   const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
   const lum = c => { const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ground = el => { const stack = []; for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage !== 'none') return null; const c = rgba(s.backgroundColor); if (c[3] > 0) stack.push(c); if (c[3] === 1) break; } return stack.reduceRight((b, c) => over(c, b), [255, 255, 255, 1]); };
+  // 自己和上层的透明度相乘，半透明的文字按变淡后的颜色算。
+  const fade = el => { let o = 1; for (let e = el; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return o; };
+  const typed = el => el.matches('input:not([type=checkbox],[type=radio],[type=hidden],[type=color],[type=range],[type=file]),textarea') && (el.value || el.placeholder);
   for (const el of all('*')) {
-    if (!(el instanceof HTMLElement) || ![...el.childNodes].some(n => n.nodeType === 3 && n.data.trim()) || el.matches(':disabled,option,style,script') || el.closest(':disabled,[aria-disabled=true],.wb-sr-only')) continue;
-    const s = getComputedStyle(el), r = el.getBoundingClientRect(), bg = ground(el);
-    if (!bg || r.width <= 1 || Number(s.opacity) === 0) continue;
-    const [x, y] = [lum(over(rgba(s.color), bg)), lum(bg)].sort((a, b) => b - a), ratio = (x + 0.05) / (y + 0.05), size = parseFloat(s.fontSize), need = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5;
+    if (!(el instanceof HTMLElement) || (![...el.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && !typed(el)) || el.matches(':disabled,option,style,script') || el.closest(':disabled,[aria-disabled=true],.wb-sr-only')) continue;
+    const s = getComputedStyle(el), r = el.getBoundingClientRect(), bg = ground(el), shown = fade(el);
+    if (!bg || r.width <= 1 || shown === 0) continue;
+    const ink = rgba(typed(el) && !el.value ? getComputedStyle(el, '::placeholder').color : s.color);
+    const [x, y] = [lum(over([ink[0], ink[1], ink[2], ink[3] * shown], bg)), lum(bg)].sort((a, b) => b - a), ratio = (x + 0.05) / (y + 0.05), size = parseFloat(s.fontSize), need = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5;
     if (ratio < need) add('CON-01', el, `${ratio.toFixed(2)}:1，要求 ${need}:1`);
   }
+  // 绝对定位的 ::before、::after 也接收点击。
+  const grown = (el, r) => ['::before', '::after'].map(p => getComputedStyle(el, p)).filter(s => s.content !== 'none' && s.position === 'absolute' && s.pointerEvents !== 'none' && getComputedStyle(el).position !== 'static').reduce(([w, h], s) => [Math.max(w, parseFloat(s.width) || 0), Math.max(h, parseFloat(s.height) || 0)], [r.width, r.height]);
   if (touch) for (const el of all('button,select,textarea,input:not([type=hidden]),[role=button],[role=tab]')) {
-    const hit = el.matches('[type=checkbox],[type=radio]') ? el.closest('label') ?? el : el, r = hit.getBoundingClientRect();
-    if (r.width < min - 0.1 || r.height < min - 0.1) add('HIT-01', el, `${+r.width.toFixed(1)}×${+r.height.toFixed(1)}`);
+    const hit = el.matches('[type=checkbox],[type=radio]') ? el.closest('label') ?? el : el, r = hit.getBoundingClientRect(), [w, h] = grown(hit, r);
+    if (w < min - 0.1 || h < min - 0.1) add('HIT-01', el, `${+w.toFixed(1)}×${+h.toFixed(1)}`);
   }
   return out;
 }

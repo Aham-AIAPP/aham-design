@@ -216,6 +216,13 @@ class CompareFormatsTest(unittest.TestCase):
         self.assertEqual(cf.check_nodes(found, CONTENT)["status"], cf.SKIP)
         self.assertEqual(cf.check_edges(found, CONTENT)["status"], cf.SKIP)
 
+    def test_radical_look_alikes_are_the_same_word(self) -> None:
+        self.assertEqual(cf.plain("⽰例设备采购⾦额，部⻔审批"), "示例设备采购金额，部门审批")
+        self.assertEqual(cf.plain("Ⅳ ① ２ 部门"), "Ⅳ ① ２ 部门", "只还原部首，不动别的字符")
+        graph = {"text_lost": False}
+        self.assertIn("3 个字写成了部首字符", cf.editable("pdf_web", {"graph": graph, "variants": 3})["文字"]["note"])
+        self.assertIn("可搜索", cf.editable("pdf_web", {"graph": graph, "variants": 0})["文字"]["note"])
+
     def test_missing_tools_are_unverified(self) -> None:
         report = self.report()
         for section in report["sections"].values():

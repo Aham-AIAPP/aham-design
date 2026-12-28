@@ -59,14 +59,20 @@ const visible = t => t.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ');
 const count = (text, re) => (text.match(re) || []).length;
 
 // Review tools, test switches and design notes that stay inside the team (rules/9-验收.md 9.10).
-const INTERNAL_FILE = /(?:^|[\\/])(?:qa|studio|eval|qa-results|docs[\\/]design)[\\/]|(?:variant-bar|rule-checks|probe|scene-state|lab|studio)\.(?:m?js|css|html)$|(?:调研|评审|候选规则)\.md$|-diff\.json$/;
-const INTERNAL_CODE = [[/data-vb-variant|initVariantBar/, '方案切换条'], [/sceneState|aham:change/, '样例页的共享状态'], [/failOnce|[?&]fail=(?:once|ack)|get\(["']fail["']\)/, '模拟失败的开关'], [/qa\/studio|vars\.json/, '设计实验室']];
+// Only names that belong to this kit count: a product may have its own qa/ module or a gitlab.css.
+const INTERNAL_FILE = new RegExp([
+  '(?:^|/)qa/(?:studio|eval)/', '(?:^|/)qa-results/', '(?:^|/)docs/design/',
+  '(?:^|/)(?:variant-bar|rule-checks|scene-state|studio-vars|run-studio)\\.m?js$', '(?:^|/)qa/(?:lab|probe|stress|scenes)\\.(?:m?js|html|css|json)$',
+  '(?:调研|评审|候选规则)[^/]*\\.(?:md|docx?|pdf)$', '参考(?:截)?图[^/]*\\.(?:png|jpe?g|webp)$', '(?:^|/)aham-[\\d.]+-diff\\.json$',
+].join('|'));
+const INTERNAL_CODE = [[/data-vb-variant|initVariantBar/, '方案切换条'], [/\bsceneState\b|aham:change/, '样例页的共享状态'], [/\bfailOnce\b|[?&]fail=(?:once|ack)\b|get\(["']fail["']\)\s*===?\s*["'](?:once|ack)/, '模拟失败的开关'], [/qa\/studio\b/, '设计实验室']];
+const everyFile = dir => readdirSync(dir).flatMap(n => { const p = join(dir, n); return statSync(p).isDirectory() ? everyFile(p) : [p]; });
 export function leftovers(dir) {
   const out = [];
-  for (const f of walk(dir, [''])) {
-    const name = relative(dir, f);
+  for (const f of everyFile(dir)) {   // vendor/ and node_modules/ are delivered too
+    const name = relative(dir, f).replaceAll('\\', '/');
     if (INTERNAL_FILE.test(name)) { out.push(`${name}: 只在内部用的文件`); continue; }
-    if (!/\.(?:html?|m?js|css|json|vue|jsx|tsx)$/.test(f)) continue;
+    if (!/\.(?:html?|m?js|ts|css|json|map|vue|jsx|tsx)$/.test(f)) continue;
     const text = readFileSync(f, 'utf8');
     for (const [re, what] of INTERNAL_CODE) if (re.test(text)) out.push(`${name}: 还留着${what}`);
   }

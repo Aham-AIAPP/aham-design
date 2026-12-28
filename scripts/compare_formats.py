@@ -29,6 +29,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import zipfile
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -549,13 +550,24 @@ def _inside(texts: list, boxes: list) -> list:
     return [t for t in texts if x0 <= t[0] <= x1 and y0 <= t[1] <= y1]
 
 
+# 有的字体（例如 Noto CJK）导出 PDF 时，「金」「门」这类字会写成外形相同的部首字符。康熙部首由 NFKC 还原，
+# 简体部首补充要自己列。比对时按同一个字算，另外报告有几个字搜索不到。
+RADICALS = str.maketrans("⺟⺠⻁⻄⻅⻆⻉⻋⻓⻔⻘⻙⻚⻛⻜⻝⻢⻣⻤⻥⻦⻧⻨⻩⻬⻮⻰⻳", "母民虎西见角贝车长门青韦页风飞食马骨鬼鱼鸟卤麦黄齐齿龙龟")
+
+
+def plain(text: str) -> str:
+    text = re.sub("[\u2f00-\u2fd5]", lambda m: unicodedata.normalize("NFKC", m[0]), text)
+    return text.translate(RADICALS)
+
+
 def extract_pdf(path: Path, content: dict) -> dict:
     import pdfplumber
     pages, graph, rows, fonts = [], read_graph([], [], []), [], set()
-    columns, total = content["table"]["columns"], content["table"]["total"][0]
+    columns, total, variants = content["table"]["columns"], content["table"]["total"][0], 0
     with pdfplumber.open(path) as pdf:
         for page in pdf.pages:
-            words = [((w["x0"] + w["x1"]) / 2, (w["top"] + w["bottom"]) / 2, w["text"], w["x0"]) for w in page.extract_words()]
+            words = [((w["x0"] + w["x1"]) / 2, (w["top"] + w["bottom"]) / 2, plain(w["text"]), w["x0"]) for w in page.extract_words()]
+            variants += sum(plain(c["text"]) != c["text"] for c in page.chars)
             fonts |= {re.sub(r"^[A-Z]{6}\+", "", c["fontname"]) for c in page.chars}
             rows += rows_from_words([(x, y, t) for _, y, t, x in words], columns, total)
             boxes, segments, small = {}, [], []
@@ -578,14 +590,14 @@ def extract_pdf(path: Path, content: dict) -> dict:
                 graph = read_graph(found, _inside([w[:3] for w in words], found), segments, small)
             large = max((c["size"] for c in page.chars), default=0)
             foot = [c for c in page.chars if c["top"] > page.height * 0.9 and c["text"].strip()]
-            pages.append({"text": "".join(w[2] for w in words), "foot": "".join(c["text"] for c in foot),
+            pages.append({"text": "".join(w[2] for w in words), "foot": plain("".join(c["text"] for c in foot)),
                           "foot_sizes": sorted({round(c["size"], 1) for c in foot}),
-                          "largest": "".join(c["text"] for c in page.chars if c["size"] >= large - 0.5).strip(),
+                          "largest": plain("".join(c["text"] for c in page.chars if c["size"] >= large - 0.5)).strip(),
                           "images": len(page.images)})
         size = [round(v / 72 * 2.54, 1) for v in (pdf.pages[0].width, pdf.pages[0].height)]
     return {"title": pages[0]["largest"], "rows": rows, "graph": graph, "footers": [p["foot"] for p in pages],
             "page_texts": [p["text"] for p in pages], "foot_sizes": sorted({s for p in pages for s in p["foot_sizes"]}),
-            "fonts": sorted(fonts), "pages": len(pages), "size_cm": size, "images": sum(p["images"] for p in pages)}
+            "fonts": sorted(fonts), "pages": len(pages), "variants": variants, "size_cm": size, "images": sum(p["images"] for p in pages)}
 
 
 # ---------------------------------------------------------------- 比对
@@ -707,7 +719,9 @@ def editable(key: str, found: dict) -> dict:
     if key.startswith("pdf"):
         lost = found["graph"].get("text_lost")
         fixed = cell(DIFF, "PDF 是定稿格式，不直接编辑，改动回到来源文件")
-        return {"文字": cell(DIFF, fixed["note"] + ("；流程图文字不能复制" if lost else "；文字可搜索、可复制")),
+        variants = found.get("variants", 0)
+        copy = "；流程图文字不能复制" if lost else f"；{variants} 个字写成了部首字符，搜索不到、复制后编码不同" if variants else "；文字可搜索、可复制"
+        return {"文字": cell(DIFF, fixed["note"] + copy),
                 "金额表": fixed, "流程图": fixed, "页脚": fixed}
     if key == "html":
         return {"文字": cell(OK, "源码里的文字节点"), "金额表": cell(OK, "表格元素") if found["native_table"] else cell(DIFF, "不是表格元素"),

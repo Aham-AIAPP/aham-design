@@ -8,6 +8,7 @@ import { shareState, failOnce, wait } from './scene-state.mjs';
 const root = document.querySelector('.aham-workbench'), $ = s => root.querySelector(s), form = $('#form');
 const shouldFail = failOnce();
 let state = { ...load(new URLSearchParams(location.search).get('data')), problems: [], error: '', submitted: false }, busy = false, dirty = false;
+state.seq = Math.max(0, ...state.lines.map(l => l.id));   // line ids only go up, so an undone deletion never meets a new line with its id
 const lineOf = id => state.lines.find(l => l.id === Number(id));
 const changed = shareState(root, { get: () => state, set: next => { state = next; render(); } });
 
@@ -35,7 +36,7 @@ function render() {
   if (keep) { const next = root.querySelector(keep[0]); next?.focus({ preventScroll: true }); try { next?.setSelectionRange(keep[1], keep[1]); } catch { /* not a text field */ } }
 }
 function problemBox() {
-  $('#problems').innerHTML = state.problems.length || state.error ? `<div class="wb-strip rq-problems" data-tone="danger" role="alert">${icon('error')}<div class="wb-grow">${state.error ? esc(state.error) : `有 ${state.problems.length} 处要改，填写的内容都还在`}${state.problems.length ? `<ul>${state.problems.slice(0, 8).map((p, i) => `<li><button type="button" data-goto="${i}">${esc(p.message)}</button></li>`).join('')}</ul>` : ''}</div></div>` : '';
+  $('#problems').innerHTML = state.problems.length || state.error ? `<div class="wb-strip rq-problems" data-tone="danger" role="alert">${icon('error')}<div class="wb-grow">${state.error ? esc(state.error) : `有 ${state.problems.length} 处要改，填写的内容都还在`}${state.problems.length ? `<ul>${state.problems.slice(0, 8).map((p, i) => `<li><button type="button" data-goto="${i}">${esc(p.message)}</button></li>`).join('')}${state.problems.length > 8 ? `<li>还有 ${state.problems.length - 8} 处，改掉前面的会接着列出</li>` : ''}</ul>` : ''}</div></div>` : '';
 }
 // Clears a corrected field where it stands. Rebuilding the table here would replace the field the person has just clicked.
 function clearProblem(el, field, line) {
@@ -59,10 +60,14 @@ function go(p) {
   target?.focus({ preventScroll: true });
 }
 
-form.addEventListener('input', e => {
-  const { line, field } = e.target.dataset, name = e.target.name;
+// Any change after submitting makes it a draft again.
+function edited() {
   dirty = true;
   if (state.submitted) { state.submitted = false; $('#submit').disabled = false; $('#submit').textContent = '提交审批'; $('#save-state').textContent = ''; }
+}
+form.addEventListener('input', e => {
+  const { line, field } = e.target.dataset, name = e.target.name;
+  edited();
   if (line) {
     const l = lineOf(line), before = overStandard(l);
     l[field] = e.target.value;
@@ -75,17 +80,17 @@ form.addEventListener('input', e => {
 });
 root.addEventListener('click', e => {
   const b = e.target.closest('button');
-  if (!b) return;
+  if (!b || busy) return;
   if (b.id === 'add') {
-    const id = Math.max(0, ...state.lines.map(l => l.id)) + 1;
+    const id = ++state.seq;
     state.lines.push({ id, name: '', code: '', qty: '1', unit: '件', price: '', std: null, reason: '' });
-    state.problems = state.problems.filter(p => p.field !== 'add'); dirty = true;
+    state.problems = state.problems.filter(p => p.field !== 'add'); edited();
     render(); changed(); go({ line: id, field: 'name' });
   } else if (b.dataset.remove) {
     const i = state.lines.findIndex(l => l.id === Number(b.dataset.remove)), [gone] = state.lines.splice(i, 1);
-    state.problems = state.problems.filter(p => p.line !== gone.id); dirty = true;
+    state.problems = state.problems.filter(p => p.line !== gone.id); edited();
     render(); changed(); (root.querySelectorAll('[data-remove]')[Math.min(i, state.lines.length - 1)] ?? $('#add')).focus();
-    toast(`已删除 ${gone.name || '空行'}`, { action: { label: '撤销', run: () => { state.lines.splice(Math.min(i, state.lines.length), 0, gone); render(); changed(); } } });
+    toast(`已删除 ${gone.name || '空行'}`, { action: { label: '撤销', run: () => { if (busy) { toast('正在提交，这一行没有恢复'); return; } edited(); state.lines.splice(Math.min(i, state.lines.length), 0, gone); render(); changed(); } } });
   } else if (b.dataset.goto) go(state.problems[Number(b.dataset.goto)]);
   else if (b.id === 'next-over') {
     const over = state.lines.filter(overStandard), here = over.findIndex(l => l.id === Number(b.dataset.at));
@@ -104,7 +109,7 @@ form.addEventListener('submit', async e => {
   if (shouldFail()) state.error = '没有提交成功：连接中断。填写的内容都还在，可以再提交一次。';
   else { state.submitted = true; dirty = false; toast('采购申请已提交'); }
   render(); changed();
-  $('#submit').focus({ preventScroll: true });
+  (state.submitted ? $('#save-state') : $('#submit')).focus({ preventScroll: true });
 });
 addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 

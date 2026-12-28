@@ -75,6 +75,8 @@ test('scan: a replayed event never counts twice, on either side', async () => {
   assert.equal(s.scan({id: 'b', code: 'SN-7502'}).count, 2);
   assert.equal(s.scan({id: 'c', code: 'SN-7502'}).status, 'full');
   assert.equal(s.scan({id: 'd', code: 'SN-0000'}).status, 'unknown');
+  const dropped = s.scan({id: 'n', code: 'SN-3307'}); assert.equal(dropped.status, 'counted');
+  s.undo('n-'); assert.equal(s.count('SN-3307'), 0); assert.equal(s.pending().length, 1, 'a scan never sent leaves nothing to upload');
   await s.flush(); mode = 'ok'; await s.flush();
   assert.deepEqual(server.counts(), {'SN-7502': 2});
   s.undo('u1'); await s.flush();
@@ -91,6 +93,7 @@ test('board: old data is marked and a missing value is not zero', () => {
   assert.equal(gap.lines[2].rate, null);
   assert.equal(live.made - gap.made, 201);
   assert.equal(live.plan - gap.plan, 240, 'the plan of a missing line is left out of the rate too');
+  const none = feed(10); none.lines.forEach(l => { l.made = null; }); assert.equal(view(none, 10).made, null, 'no line reported: unknown, not zero');
   assert.equal(view(feed(10), 10).lines[4].made, 0, 'a reported zero stays zero');
 });
 
@@ -107,6 +110,10 @@ test('studio: undo, redo, reset and values that are refused', () => {
   h.reset(); assert.deepEqual(h.changes(), {}); assert.deepEqual(apply(h.changes()), {css: '', attrs: {}});
   for (const p of PARAMS) for (const t of ['light', 'dark']) assert.notEqual(baseOf(source.vars, keyOf(p, t)), undefined, p.name);
   assert.equal(clean('all:font', 'Comic Sans'), null);
+  h.set('all:font', 'system-ui, sans-serif'); assert(h.set('all:font', '')); assert.deepEqual(h.changes(), {}, 'the current font is the base, not an empty value');
+  for (const k of ['all:row', 'light:canvas', 'all:body']) h.set(k, {'all:row': '40', 'light:canvas': '#F1F3F7', 'all:body': '16'}[k]);
+  h.reason('all:row', '甲'); h.reason('light:canvas', '乙'); h.undo();
+  assert.deepEqual(Object.values(h.changes()).map(c => c.reason), ['甲', '乙'], 'undo keeps reasons written later');
 });
 test('studio: a pack round-trips, and any conflict refuses the whole pack', () => {
   const h = H(); h.set('all:row', '40'); h.set('dark:ink', '#FFFFFF'); h.set('attr:surface', 'line'); h.reason('all:row', '试验');
@@ -116,6 +123,7 @@ test('studio: a pack round-trips, and any conflict refuses the whole pack', () =
   broken(p => { p.base.version = '0.9.0'; }); broken(p => { p.base.digest = 'x'; }); broken(p => { p.changes[0].from = '1px'; });
   broken(p => { p.changes[1].key = 'light:gone'; }); broken(p => { p.changes.push(p.changes[0]); }); broken(p => { p.changes[0].to = '1px;}'; }); broken(p => { p.format = 2; });
   assert(precheck(null, source).conflicts.length);
+  broken(p => { p.changes = []; }); broken(p => { p.changes[0].key = 5; }); broken(p => { p.changes[0] = null; }); broken(p => { p.changes = [{key: 'all:font', from: source.vars['all:font'].value, to: ''}]; });
 });
 test('studio: every shipped preset fits the current tokens', () => {
   for (const f of readdirSync(new URL('qa/studio/presets/', root))) { const r = precheck(json(`qa/studio/presets/${f}`), source); assert(r.changes, `${f}: ${JSON.stringify(r.conflicts)}。tokens.json 改过以后，用实验室重新导出这个方案`); }
@@ -164,7 +172,7 @@ test('manifest: a copy is verified and a removed name is reported', async () => 
   assert.deepEqual(verify(now, fileURLToPath(root)), []);
   assert.deepEqual(diff(now, now), {breaking: [], changed: []});
   assert(verify({...now, files: {...now.files, 'aham.css': 'x', 'none.js': 'y'}}, fileURLToPath(root)).length === 2);
-  assert(verify({}, '.').length);
+  assert(verify({}, '.').length); assert(diff({}, now).breaking.length);
   const old = structuredClone(now); old.variables['all:gone'] = {value: '1px'}; old.interfaces.push('initGone'); old.variables['all:row'].value = '30px';
   const d = diff(old, now);
   assert.deepEqual(d.breaking, ['变量 all:gone 没有了', '接口 initGone 没有了']); assert.deepEqual(d.changed, ['all:row：30px → 36px']);

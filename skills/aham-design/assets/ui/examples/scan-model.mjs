@@ -32,15 +32,18 @@ export function createScanner({ lines, send, onChange = () => {} }) {
   function undo(id) {
     const last = events.findLast(e => e.by === 1 && !e.undone);
     if (!last || known.has(id)) return null;
+    // Never sent: nothing to correct on the server, so the scan is simply dropped.
+    if (last.state === 'queued' && !last.tried) { events.splice(events.indexOf(last), 1); onChange(); return last; }
     last.undone = true;
     known.add(id);
     events.push({ id, code: last.code, by: -1, state: 'queued' });
     onChange();
     return last;
   }
+  // Goes on until nothing is queued, including scans made while it runs. True only when everything is confirmed.
   function flush() {
     flushing ??= (async () => {
-      try { for (const e of pending()) { await send({ id: e.id, code: e.code, by: e.by }); e.state = 'sent'; onChange(); } return true; }
+      try { for (let e; (e = pending()[0]);) { e.tried = true; await send({ id: e.id, code: e.code, by: e.by }); e.state = 'sent'; onChange(); } return true; }
       catch { return false; }
       finally { flushing = null; }
     })();

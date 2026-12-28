@@ -45,4 +45,6 @@ python scripts/compare_formats.py 输出目录 --check-only
 | 网页打印的 PDF | 第 2 页只有页尾 | 内容长度刚好占满一页，换内容会变 |
 | PPTX | 连线没有连到方框上，折线拆成多段 | 挪方框时手动调线 |
 
-没有验证：macOS、Linux、WPS，以及没装微软雅黑的电脑。
+Linux 的 CI 也跑一遍，没有 Office 的两路写「未验证」。那里没有微软雅黑，换成 Noto 字体，网页打印的 PDF 会把「金」「门」这类字写成外形相同的部首字符，看着一样，但搜索不到。交付 PDF 用装了微软雅黑的电脑导出。
+
+没有验证：macOS 和 WPS。

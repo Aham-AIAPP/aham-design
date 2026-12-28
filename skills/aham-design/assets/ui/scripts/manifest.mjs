@@ -1,4 +1,5 @@
 // 版本清单：写明一份界面资源来自哪个提交、有哪些变量、组件和接口，供使用方锁定、复核和回退。清单由仓库算出，不手改。
+// 路径按运行命令时所在的目录算。
 //   node scripts/manifest.mjs --out aham-manifest.json [--consumer 项目名]   生成
 //   node scripts/manifest.mjs --verify aham-manifest.json --dir static/aham   使用方核对自己那份文件，有缺失或不同时退出码 1
 //   node scripts/manifest.mjs --diff 上一份.json                              和现在比较，有不兼容时退出码 1
@@ -9,7 +10,6 @@ import {existsSync, readFileSync, readdirSync, statSync, writeFileSync} from 'no
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
-import {studioVars} from './studio-vars.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), FORMAT = 1;
 const TEXT = /\.(css|m?js|ts|svg|json|md|txt|html)$/;
@@ -18,12 +18,13 @@ const walk = (dir, at = '') => readdirSync(join(dir, at)).sort().flatMap(n => { 
 const git = (...args) => { try { return execFileSync('git', args, {cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}).trim(); } catch { return null; } };
 
 export async function manifest(consumer) {
-  const {version, vars} = studioVars(), pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')), aham = await import('../aham.js');
+  // 只有生成时才读 tokens.json，核对时单独拷走这个脚本也能用。
+  const {studioVars} = await import('./studio-vars.mjs'), {tokensPath} = await import('./tokens.mjs'), {version, vars} = studioVars(), pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')), aham = await import('../aham.js');
   const files = ['aham.css', 'aham.js', 'aham.d.ts', ...walk(join(root, 'assets')).map(f => `assets/${f}`)];
   const components = readdirSync(join(root, 'components')).filter(f => !/^(index|schema)\.json$/.test(f)).sort().map(f => [f.replace('.json', ''), {contract: JSON.parse(readFileSync(join(root, 'components', f), 'utf8')).schemaVersion, sha256: digest(join(root, 'components', f))}]);
   return {
     format: FORMAT, name: pkg.name, version, license: pkg.license,
-    source: {commit: git('rev-parse', 'HEAD'), clean: git('status', '--porcelain', '--', '.') === ''},
+    source: {commit: git('rev-parse', 'HEAD'), clean: git('status', '--porcelain', '--', '.', tokensPath()) === ''},
     compatible: {contracts: [...new Set(components.map(c => c[1].contract))].sort(), node: pkg.engines.node},
     consumers: consumer ? [consumer] : [],
     interfaces: Object.keys(aham).sort(),
@@ -38,6 +39,7 @@ export function verify(lock, dir) {
 }
 // 去掉或改名算不兼容；取值和文件内容的变化列出来，由使用方看。
 export function diff(old, now) {
+  if (old?.format !== FORMAT || !old.variables || !old.interfaces || !old.components || !old.files) return {breaking: ['清单格式不对，没有比较'], changed: []};
   const gone = (a, b, what) => Object.keys(a).filter(k => !(k in b)).map(k => `${what} ${k} 没有了`), names = l => Object.fromEntries(l.map(x => [x, 1]));
   return {
     breaking: [...gone(old.variables, now.variables, '变量'), ...gone(names(old.interfaces), names(now.interfaces), '接口'), ...gone(old.components, now.components, '组件'), ...gone(old.files, now.files, '文件')],

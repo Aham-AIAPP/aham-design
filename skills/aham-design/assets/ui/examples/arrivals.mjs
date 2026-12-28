@@ -43,7 +43,7 @@ function detail() {
   const r = rowOf(state.current), panel = $('#detail');
   if (!r) { panel.innerHTML = ''; return; }
   const done = state.done.includes(r.id), f = failure(r.id);
-  const facts = [['交期风险', status(r)], ['供应商', esc(r.supplier)], ['责任人', esc(r.owner)], ['数量', `${r.qty.toLocaleString('en-US')} ${esc(r.unit)}`], ['生产需要', short(r.need)], ['供应商承诺', r.promise ? short(r.promise) : '未回复'], ['工单', `${esc(r.wo)}${r.product ? ` · ${esc(r.product)}` : ''}`], ['订单', esc(r.code)], ...('cents' in r ? [['金额', `${money(r.cents)} 元`]] : []), ['下一步', esc(nextStep(r, done))]];
+  const facts = [['交期风险', status(r)], ['下一步', esc(nextStep(r, done))], ['供应商', esc(r.supplier)], ['责任人', esc(r.owner)], ['数量', `${r.qty.toLocaleString('en-US')} ${esc(r.unit)}`], ['生产需要', short(r.need)], ['供应商承诺', r.promise ? short(r.promise) : '未回复'], ['工单', `${esc(r.wo)}${r.product ? ` · ${esc(r.product)}` : ''}`], ['订单', esc(r.code)], ...('cents' in r ? [['金额', `${money(r.cents)} 元`]] : [])];
   panel.innerHTML = `<div class="ar-panel"><header><h2>${esc(r.name)}</h2><button type="button" class="wb-icon-btn" data-action="close-detail" aria-label="关闭详情">${icon('close')}</button></header>${f ? `<div class="wb-strip" data-tone="danger" role="alert">${icon('error')}<span class="wb-grow">${esc(f.reason)}</span></div>` : ''}<dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>${canPush(r) ? `<div><button type="button" class="wb-btn primary" data-push="${r.id}"${busy ? ' disabled' : ''}>${f ? '重试' : '催交'}</button></div>` : ''}</div>`;
 }
 const changed = shareState(root, { get: () => state, set: next => { state = { ...first(), ...next }; panels.show(state.current ? 'detail' : null); render(); } });
@@ -74,6 +74,7 @@ function render({ top = false } = {}) {
   const nav = $('.wb-rail .wb-nav-count'), todo = rows.filter(r => inView('open', r, done)).length;
   if (nav) { nav.textContent = todo; nav.setAttribute('aria-label', `${todo} 项待办`); nav.hidden = !todo; }
   if (token && !el.isConnected) (root.querySelector(`${token}:not(:disabled)`) ?? scroll).focus({ preventScroll: true });
+  else if (!busy && root.contains(el) && !el.checkVisibility()) scroll.focus({ preventScroll: true });
 }
 function update(next, options) {
   Object.assign(state, next);
@@ -92,7 +93,12 @@ async function push(ids) {
   busy = false;
   const left = state.failed.filter(f => !ids.includes(f.id));
   update({ done: [...state.done, ...result.ok], failed: [...left, ...result.failed], selected: [...state.selected.filter(id => !ids.includes(id)), ...result.failed.map(f => f.id)] });
-  if (ids.length === 1) { if (result.ok.length) toast(`已催交 ${list[0].name}`); }
+  if (ids.length === 1) {
+    if (result.ok.length) toast(`已催交 ${list[0].name}`);
+    // The button that was pressed is gone or was disabled: go to what can be done next, unless the person has moved on.
+    const at = document.activeElement;
+    if (at === document.body || at === $('#scroll') || !at.checkVisibility()) (result.failed.length ? $('#detail [data-push]') ?? $('[data-action=retry]') : state.current ? $('#detail') : $('#scroll')).focus({ preventScroll: true });
+  }
   else showBatchResult({ root, action: '催交', noun: '到货', total: ids.length, failed: result.failed, returnFocus: $('[data-action=retry]') ?? $('#scroll') });
 }
 const open = id => { const opener = document.activeElement; update({ current: id }); panels.show('detail', { layer: true, focus: true, returnTo: { focus: () => { update({ current: null }); (root.querySelector(`[data-open="${id}"]`) ?? opener ?? $('#scroll')).focus(); } } }); $('#detail').focus({ preventScroll: true }); };
@@ -114,7 +120,7 @@ root.addEventListener('click', e => {
   else if (d.open) (Number(d.open) === state.current ? close() : open(Number(d.open)));
   else if (d.push) push([Number(d.push)]);
   else if (b.id === 'push') push([...state.selected]);
-  else ({ retry: () => push(state.failed.map(f => f.id)), 'clear-selection': () => update({ selected: [] }), 'clear-term': () => update({ term: '', page: 1 }), 'show-all': () => update({ view: 'all', page: 1 }), 'close-detail': close,
+  else ({ retry: () => push(state.failed.map(f => f.id)), 'clear-selection': () => { update({ selected: [] }); $('#scroll').focus({ preventScroll: true }); }, 'clear-term': () => update({ term: '', page: 1 }), 'show-all': () => update({ view: 'all', page: 1 }), 'close-detail': close,
     reload: async () => { mode = 'loading'; render(); await wait(); mode = 'ready'; rows = visibleTo(role, load(url.get('data'))); render(); } })[d.action]?.();
 });
 

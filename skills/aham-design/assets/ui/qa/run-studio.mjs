@@ -25,6 +25,8 @@ export const CASES = [
   // 弹窗打开时只算弹窗里的。
   ['BTN-01', `<dialog data-open aria-label="确认">${primary}${primary}</dialog>`, `${region('列表', primary)}<dialog data-open aria-label="确认">${primary}</dialog>`],
   ['BTN-02', '<button class="wb-btn"><svg aria-hidden="true"></svg></button>', '<button class="wb-btn" aria-label="关闭"><svg aria-hidden="true"></svg></button>'],
+  ['BTN-02', '<button class="wb-btn"><img alt="" src="data:,"></button>', '<button class="wb-btn"><img alt="打印" src="data:,"></button>'],
+  ['FLD-01', '<label><select class="wb-field"><option>生产一部</option></select></label>', '<input type="submit" value="提交"><input class="wb-field" title="数量">'],
   ['FLD-01', '<input class="wb-field" placeholder="数量">', '<label>数量<input class="wb-field"></label>'],
   ['FLD-02', '<label>数量<input class="wb-field" aria-invalid="true"></label>', '<label>数量<input class="wb-field" aria-invalid="true" aria-describedby="why"></label><p id="why">填大于 0 的整数</p>'],
   ['FLT-01', '<div class="wb-chip"><span>阶段</span></div>', '<div class="wb-chip" role="group" aria-label="阶段 是 采购"><span>阶段</span><button class="wb-chip-remove" aria-label="移除筛选：阶段"></button></div>'],
@@ -35,6 +37,9 @@ export const CASES = [
   ['DLG-01', '<dialog data-open><p>删除？</p><button>删除</button></dialog>', '<dialog data-open aria-label="删除记录"><button>删除</button></dialog>'],
   ['TST-01', '<div class="wb-toast"><span>已保存</span></div>', '<div class="wb-toast" role="status"><span>已保存</span></div>'],
   ['CON-01', '<p style="color:#9B9B9B">三级灰文字</p>', '<p style="color:#5D6675">辅助文字</p><button class="wb-btn" disabled>不可用</button>'],
+  ['CON-01', '<p style="color:#5D6675;opacity:.5">半透明</p>', '<label>名称<input class="wb-field" value="泵" placeholder="名称"></label>'],
+  ['CON-01', '<label>名称<input class="wb-field" value="泵" style="color:#B0B0B0"></label>', '<label>名称<input class="wb-field" placeholder="名称"></label>'],
+  ['HIT-01', '<button class="wb-btn" style="width:20px;min-width:0;height:20px;min-height:0">存</button>', '<style>.grow{position:relative}.grow::after{content:"";position:absolute;inset:-14px}</style><button class="wb-btn grow" style="width:20px;min-width:0;height:20px;min-height:0">存</button>', {touch: true}],
   ['HIT-01', '<button class="wb-btn" style="width:43px;height:48px;min-height:0">存</button>', '<button class="wb-btn" style="width:48px;height:48px">存</button>', {touch: true}],
 ];
 
@@ -136,6 +141,10 @@ async function studio(browser, engine) {
     assert.match(await page.locator('#pairs').innerText(), /浅色，次要文字：muted \/ bg 是 2\.\d+，要求 4\.5/);
     await page.locator('[data-finding="0"]').click();
     assert.equal(await side('next').locator('*').evaluateAll(list => list.filter(e => { const c = getComputedStyle(e); return c.outlineStyle === 'solid' && c.outlineWidth === '3px' && c.outlineOffset === '2px'; }).length), 1);
+    // 在画布里换主题，两边和工具栏一起换。
+    await side('base').locator('[data-action=theme]').click();
+    await side('next').locator('.aham-workbench[data-theme=dark]').waitFor();
+    assert.equal(await page.locator('#theme').inputValue(), 'dark');
     // 窄屏：同一位置切换。
     await page.setViewportSize({width: 900, height: 900});
     await page.locator('[data-side=base]').waitFor({state: 'hidden'});

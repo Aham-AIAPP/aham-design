@@ -27,10 +27,13 @@ export function probe({touch, min = 44}) {
       if (text.length >= 2 && text.length <= 4 && el.tagName !== 'TD' && lines > 1 && el.getBoundingClientRect().width < parseFloat(s.fontSize) * text.length) add('短标签被挤成竖排', el, `${text.length} 个字分成 ${lines} 行`);
     }
   }
+  // 表格列被压到看不见：上面只查看得见的元素，查不到宽度为 0 的列。
+  for (const c of document.querySelectorAll('td,th')) { const w = c.getBoundingClientRect().width, t = c.textContent.trim(); if (t.length > 1 && c.getClientRects().length && w < parseFloat(getComputedStyle(c).fontSize) * 1.5 && !c.closest('[hidden]') && !(c.querySelector('.wb-sr-only')?.textContent.trim() === t)) add('表格列被挤没', c, `列宽 ${Math.round(w)}px`); }
+  const grown = (el, r) => ['::before', '::after'].map(p => getComputedStyle(el, p)).filter(s => s.content !== 'none' && s.position === 'absolute' && s.pointerEvents !== 'none' && getComputedStyle(el).position !== 'static').reduce(([w, h], s) => [Math.max(w, parseFloat(s.width) || 0), Math.max(h, parseFloat(s.height) || 0)], [r.width, r.height]);
   const controls = all.filter(el => el.matches('button,select,textarea,input:not([type=hidden]),[role=button],[role=tab]'));
   if (touch) for (const el of controls) {
-    const hit = el.matches('input[type=checkbox],input[type=radio]') ? el.closest('label') ?? el : el, r = hit.getBoundingClientRect();
-    if (r.height < min - 0.1 || r.width < min - 0.1) add('触屏点击区域偏小', el, `${+r.width.toFixed(1)}×${+r.height.toFixed(1)}，宽高都要 ${min}`);
+    const hit = el.matches('input[type=checkbox],input[type=radio]') ? el.closest('label') ?? el : el, [w, h] = grown(hit, hit.getBoundingClientRect());
+    if (h < min - 0.1 || w < min - 0.1) add('触屏点击区域偏小', el, `${+w.toFixed(1)}×${+h.toFixed(1)}，宽高都要 ${min}`);
   }
   for (const el of controls) {
     const next = el.nextElementSibling;

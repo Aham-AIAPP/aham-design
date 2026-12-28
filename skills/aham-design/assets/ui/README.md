@@ -70,9 +70,9 @@ npm run shots          # 示例页截图
 使用方锁定一份版本，升级前先比较：
 
 ```bash
-npm run manifest -- --out aham-manifest.json --consumer 项目名   # 生成
-npm run manifest -- --verify aham-manifest.json --dir static/aham # 核对自己那份文件
-npm run manifest -- --diff 上一份.json                            # 列出不兼容和改动
+node <规范>/assets/ui/scripts/manifest.mjs --out aham-manifest.json --consumer 项目名   # 生成
+node <规范>/assets/ui/scripts/manifest.mjs --verify aham-manifest.json --dir static/aham # 核对自己那份文件
+node <规范>/assets/ui/scripts/manifest.mjs --diff 上一份.json                            # 列出不兼容和改动
 ```
 
-回退时换回上一份文件和清单，再核对一遍。
+在使用方项目里运行，路径按当前目录算。核对时只需要 `manifest.mjs` 这一个文件。回退时换回上一份文件和清单，再核对一遍。

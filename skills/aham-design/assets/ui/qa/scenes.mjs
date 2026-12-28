@@ -26,6 +26,7 @@ export const RUNS = {
     await page.locator('#detail [data-push]').click();
     await page.locator('.wb-toast', {hasText: '已催交 泵体铸件'}).waitFor();
     assert.match(await text(page.locator('#detail')), /已催交/);
+    eq(await page.evaluate(() => document.activeElement.id), 'detail');
     await page.keyboard.press('Escape');
     assert(await page.locator('#detail').isHidden());
     await page.locator('[data-view=done]').click();
@@ -53,6 +54,22 @@ export const RUNS = {
     await page.locator('#save-state', {hasText: '已提交'}).waitFor();
     eq(await text(page.locator('#total')), '16,490.00');
     assert(await page.locator('#submit').isDisabled());
+    eq(await page.evaluate(() => document.activeElement.id), 'save-state');
+    // 提交后加行：回到未提交，可以再提交。
+    await page.locator('#add').click();
+    eq(await text(page.locator('#save-state')), '');
+    assert(await page.locator('#submit').isEnabled());
+    // 删最后一行，加一行，再撤销删除：两行各改各的。
+    await page.locator('tr[data-row]').last().locator('[data-field=name]').fill('甲');
+    await page.locator('[data-remove]').last().click();
+    await page.locator('#add').click();
+    await page.locator('.wb-toast', {hasText: '已删除 甲'}).getByRole('button', {name: '撤销'}).click();
+    eq(await page.locator('tr[data-row]').count(), 7);
+    await page.locator('tr[data-row]').nth(6).locator('[data-field=price]').fill('9');
+    const rows = await page.evaluate(() => document.querySelector('.aham-workbench').sceneState.get().lines.map(l => [l.id, l.name, l.price]).slice(5));
+    eq(new Set(rows.map(r => r[0])).size, 2);
+    eq(rows.filter(r => r[2] === '9').length, 1);
+    eq(rows[1][2], '9');
   },
   async 'S2-VAR'(page) {
     await page.locator('[data-decide]').first().click();
@@ -75,6 +92,10 @@ export const RUNS = {
     await page.locator('[data-action=retry]').click();
     await page.locator('.wb-toast', {hasText: '已催交 机械密封'}).waitFor();
     eq(await page.locator('#feedback .wb-strip').count(), 0);
+    eq(await page.evaluate(() => document.activeElement.id), 'scroll');
+    await page.locator('[data-select]').first().check();
+    await page.locator('[data-action=clear-selection]').click();
+    eq(await page.evaluate(() => document.activeElement.id), 'scroll');
     await page.locator('[data-view=done]').click();
     eq(await page.locator('tr[data-id]').count(), 2);
     const state = await page.evaluate(() => document.querySelector('.aham-workbench').sceneState.get());
@@ -86,6 +107,10 @@ export const RUNS = {
   },
   async 'S3-PAD'(page, shot) {
     const open = id => page.locator(`[data-open=${id}]`).tap(), field = n => page.locator(`input[name=${n}]`);
+    // 搜索时不换掉输入框，拼音不会被打断。
+    eq(await page.evaluate(() => { const box = document.querySelector('#term'); box.focus(); box.value = '泵'; box.dispatchEvent(new InputEvent('input', {bubbles: true, isComposing: true})); return box.isConnected && document.activeElement === box; }), true);
+    assert.match(await text(page.locator('#count')), /^[1-9]\d* \/ 12$/);
+    await page.locator('#term').fill('');
     await page.locator('[data-filter=bad]').tap();
     eq(await page.locator('[data-open]').count(), 2);
     await open('DJ-001');
@@ -123,11 +148,23 @@ export const RUNS = {
     // 提交还没有结果就换到另一张：失败提示不出现在另一张上，原来那张没有丢。
     await page.locator('label', {hasText: '申请维修'}).tap();
     await page.evaluate(() => { document.querySelector('#submit').click(); document.querySelector('[data-back]').click(); document.querySelector('[data-open=DJ-004]').click(); });
+    assert(await page.locator('#submit').isEnabled(), '别的单在提交，不影响这一张');
     await page.locator('.wb-toast', {hasText: 'DJ-001 没有提交成功'}).waitFor();
     eq(await page.locator('#feedback .wb-strip').count(), 0);
     await page.locator('[data-back]').tap();
     await open('DJ-001');
     eq(await field('temp').inputValue(), '85');
+    // 不点暂存就刷新，刚填的也在。提交途中锁住这张单，成功后焦点在标题。
+    await field('temp').fill('84');
+    await page.reload();
+    await open('DJ-001');
+    eq(await field('temp').inputValue(), '84');
+    await page.locator('#submit').tap();
+    await page.locator('#feedback', {hasText: '没有提交成功'}).waitFor();
+    eq(await page.evaluate(() => document.activeElement.id), 'submit');
+    eq(await page.evaluate(() => { document.querySelector('#submit').click(); return document.querySelector('[name=temp]').disabled; }), true);
+    await page.locator('.wb-toast', {hasText: '已提交 DJ-001'}).waitFor();
+    eq(await page.evaluate(() => document.activeElement.id), 'title');
     // 没填完时定位到第一处。
     await page.locator('[data-back]').tap();
     await open('DJ-003');
@@ -154,7 +191,7 @@ export const RUNS = {
     await page.locator('#code').fill('sn-8815'); await page.keyboard.press('Enter');
     await page.locator('#code').fill('SN-8815'); await page.keyboard.press('Enter');
     eq(await count('SN-8815'), '2');
-    assert.match(await text(page.locator('#link')), /离线，2 件待上传/);
+    assert.match(await text(page.locator('#link')), /离线，2 条待上传/);
     await shot('离线');
     await context.setOffline(false);
     await page.locator('#link', {hasText: '已上传'}).waitFor();
@@ -165,6 +202,18 @@ export const RUNS = {
     await page.locator('#link', {hasText: '已上传'}).waitFor();
     assert.deepEqual(await server(), {'SN-6204': 2, 'SN-8815': 1});
     eq(await page.evaluate(() => document.activeElement.id), 'code');
+    // 上传途中再扫一件，马上完成：两边数量一致。
+    await event('e8', 'SN-3307');
+    await page.waitForTimeout(20);
+    await event('e9', 'SN-3307');
+    await page.evaluate(() => { const b = document.querySelector('#finish'); b.click(); b.click(); });
+    await page.locator('dialog[open]').waitFor();
+    eq(await page.locator('dialog[open]').count(), 1);
+    await event('e10', 'SN-3307');
+    await page.locator('dialog[open] [type=submit]').click();
+    await page.locator('#last', {hasText: '收料完成'}).waitFor();
+    assert.match(await text(page.locator('#last')), /6 件/);
+    assert.deepEqual(await server(), {'SN-6204': 2, 'SN-8815': 1, 'SN-3307': 3});
   },
   async 'S3-BOARD-STALL'(page, shot) {
     assert.match(await text(page.locator('#fresh')), /数据正常/);
