@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "base": {
+    "version": "1.3.0",
+    "digest": "94cb99c7e4493572"
+  },
+  "changes": [
+    {
+      "key": "light:canvas",
+      "token": "color.gray.4",
+      "from": "#E8EBF0",
+      "to": "#F1F3F7",
+      "reason": "侧栏变浅，减少和内容区争注意力"
+    },
+    {
+      "key": "light:line",
+      "token": "color.gray.5",
+      "from": "#E3E6EB",
+      "to": "#D9DEE6",
+      "reason": "底色变浅后，分栏线加深一点保住分界"
+    },
+    {
+      "key": "all:s6",
+      "token": "layout.ui.space.s6",
+      "from": "32px",
+      "to": "40px",
+      "reason": "章节之间拉开，不加框也能分组"
+    },
+    {
+      "key": "all:row",
+      "token": "layout.ui.size.row",
+      "from": "36px",
+      "to": "40px",
+      "reason": "行高跟着间距一起放宽"
+    },
+    {
+      "key": "attr:surface",
+      "token": null,
+      "from": "",
+      "to": "line",
+      "reason": "只用间距分不清章节时，用细线"
+    }
+  ],
+  "conditions": [],
+  "checks": null,
+  "shots": [],
+  "notVerified": [
+    "盲评",
+    "任务测试",
+    "真机"
+  ]
+}

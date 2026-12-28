@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync, mkdirSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {check, compare, lowered, badStyles, BREAKPOINTS} from '../scripts/product-check.mjs';
+import {check, compare, lowered, badStyles, leftovers, BREAKPOINTS} from '../scripts/product-check.mjs';
 
 function product(files) {
   const dir = mkdtempSync(join(tmpdir(), 'aham-product-'));
@@ -72,4 +72,14 @@ test('the baseline only goes down', () => {
   const better = {...counts, polite: 1};
   assert.deepEqual(compare(better, base).lower, ['请 / 您 / 抱歉：3 → 1']);
   assert.equal(lowered(base, {...worse, polite: 1}).events, 1, 'writing the baseline never raises a cap');
+});
+
+test('a delivery folder holds no lab, test switch or review note', () => {
+  const dir = product({
+    'dist/index.html': '<link rel="stylesheet" href="aham.css"><main>订单</main>', 'dist/aham.css': '.a{}', 'dist/label.js': 'export {}',
+    'dist/qa/studio/index.html': '', 'dist/variant-bar.mjs': '', 'dist/订单-评审.md': '', 'dist/app.js': "if (new URLSearchParams(location.search).get('fail')) stop()", 'dist/list.js': 'root.sceneState.get()',
+  });
+  assert.deepEqual(leftovers(join(dir, 'dist')).map(l => l.split(':')[0].replaceAll('\\', '/')).sort(), ['app.js', 'list.js', 'qa/studio/index.html', 'variant-bar.mjs', '订单-评审.md']);
+  assert.equal(check({delivery: ['dist']}, dir).errors.length, 5);
+  assert.match(check({delivery: ['none']}, dir).errors[0], /没有检查/);
 });

@@ -8,7 +8,8 @@
 //     "scripts":   ["app/static"],           optional: front-end .js/.mjs, checked for wording only
 //     "terms":     "app/terms.json",         optional: the product's own glossary (rules/1-总则.md 1.4)
 //     "baseline":  "tests/product-check-baseline.json",
-//     "technical": ["me.html"]               optional: settings pages allowed to show technical words
+//     "technical": ["me.html"],              optional: settings pages allowed to show technical words
+//     "delivery":  ["dist"]                  optional: what is handed to the customer; must hold no lab, test switch or review note
 //   }
 // Glossary format: {"groups": [{"name": "…", "terms": [{"word": "…", "meaning": "…",
 //   "avoid": ["不用的说法", {"text": "说明", "pattern": "正则"}]}]}]}. A group named "AI" is not checked on
@@ -57,6 +58,21 @@ const stripCssComments = t => t.replace(/\/\*[\s\S]*?\*\//g, '');
 const visible = t => t.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ');
 const count = (text, re) => (text.match(re) || []).length;
 
+// Review tools, test switches and design notes that stay inside the team (rules/9-验收.md 9.10).
+const INTERNAL_FILE = /(?:^|[\\/])(?:qa|studio|eval|qa-results|docs[\\/]design)[\\/]|(?:variant-bar|rule-checks|probe|scene-state|lab|studio)\.(?:m?js|css|html)$|(?:调研|评审|候选规则)\.md$|-diff\.json$/;
+const INTERNAL_CODE = [[/data-vb-variant|initVariantBar/, '方案切换条'], [/sceneState|aham:change/, '样例页的共享状态'], [/failOnce|[?&]fail=(?:once|ack)|get\(["']fail["']\)/, '模拟失败的开关'], [/qa\/studio|vars\.json/, '设计实验室']];
+export function leftovers(dir) {
+  const out = [];
+  for (const f of walk(dir, [''])) {
+    const name = relative(dir, f);
+    if (INTERNAL_FILE.test(name)) { out.push(`${name}: 只在内部用的文件`); continue; }
+    if (!/\.(?:html?|m?js|css|json|vue|jsx|tsx)$/.test(f)) continue;
+    const text = readFileSync(f, 'utf8');
+    for (const [re, what] of INTERNAL_CODE) if (re.test(text)) out.push(`${name}: 还留着${what}`);
+  }
+  return out;
+}
+
 export function avoidRules(glossary) {
   return (glossary?.groups || []).flatMap(group => (group.terms || []).flatMap(term => (term.avoid || []).map(item => ({
     text: typeof item === 'string' ? item : item.text,
@@ -77,6 +93,10 @@ export function check(config, baseDir) {
   const errors = [];
   const counts = {colors: 0, events: 0, plus_buttons: 0, polite: 0, breakpoints: [], terms: {}};
 
+  for (const d of config.delivery || []) {
+    if (!existsSync(at(d))) errors.push(`${d}: 交付目录不存在，没有检查`);
+    else errors.push(...leftovers(at(d)).map(e => `${join(d, e)}（9.10）`));
+  }
   const markup = templates.map(f => [f, stripMarkupComments(readFileSync(f, 'utf8'))]);
   for (const [f, text] of markup) {
     if (badStyles(text)) errors.push(`${rel(f)}: 写了 style=，改用 Aham 的类名和变量（9.9）`);
