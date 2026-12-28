@@ -102,6 +102,9 @@ jobs:
       - name: 浏览器回归
         working-directory: ${{ env.UI_DIR }}
         run: npm run test:browser
+      - name: 评分程序自测
+        working-directory: ${{ env.UI_DIR }}
+        run: npm run test:eval
       - name: 挤压测试
         working-directory: ${{ env.UI_DIR }}
         run: |
