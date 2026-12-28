@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aham Design · 生产看板</title><link rel="stylesheet" href="../aham.css"><style>
+body{margin:0}
+/* Read from a distance on a 1920×1080 screen: smallest text 24px, row text 32px, the total 88px. */
+.aham-workbench.is-board{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);height:100dvh;padding:var(--wb-s6) var(--wb-s7);font-size:24px;line-height:1.4}
+.is-board .wb-status b{width:16px;height:16px}
+.bd-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--wb-s6)}
+.bd-head h1{margin:0;font-size:40px;line-height:1.3;font-weight:600}
+.bd-time{display:flex;align-items:center;gap:var(--wb-s4);font-variant-numeric:tabular-nums}
+.bd-alert{margin-block-start:var(--wb-s4);padding:var(--wb-s4) var(--wb-s5);border-radius:var(--wb-radius);background:var(--wb-warning-bg);font-size:32px;font-weight:600}
+.bd-body{display:grid;grid-template-columns:480px minmax(0,1fr);gap:var(--wb-s8);align-items:start;margin-block-start:var(--wb-s6);min-height:0}
+.bd-total strong{display:block;font-size:88px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}
+.bd-total p{margin:var(--wb-s3) 0 0;color:var(--wb-muted)}
+.bd-lines{width:100%;border-collapse:collapse;table-layout:fixed;font-size:32px}
+.bd-lines th{padding:var(--wb-s2) var(--wb-s3);color:var(--wb-muted);font-size:24px;font-weight:400;text-align:start}
+.bd-lines td{height:120px;padding:var(--wb-s2) var(--wb-s3);border-block-start:var(--wb-hairline) solid var(--wb-line)}
+.bd-lines .number{text-align:end;font-variant-numeric:tabular-nums}
+.bd-lines small{display:block;color:var(--wb-muted);font-size:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd-track{height:16px;border-radius:var(--wb-radius-pill);background:var(--wb-selected);overflow:hidden}
+.bd-track i{display:block;width:calc(var(--rate) * 100%);height:100%;background:var(--wb-ink)}
+.is-board[data-stale] :is(.bd-total strong,.bd-lines .number){color:var(--wb-muted)}
+@media (max-width:1400px){.aham-workbench.is-board{height:auto;min-height:100dvh;padding:var(--wb-s5)}.bd-body{grid-template-columns:minmax(0,1fr);gap:var(--wb-s6)}.bd-head{flex-wrap:wrap}}
+@media (max-width:900px){.aham-workbench.is-board{padding:var(--wb-s4)}.bd-head h1{font-size:28px}.bd-time{flex-wrap:wrap;gap:var(--wb-s2) var(--wb-s4)}.bd-alert{font-size:24px}.bd-total strong{font-size:48px;overflow-wrap:anywhere}.bd-lines col.c-track{width:0}.bd-lines .c-track{display:none}.bd-lines{font-size:24px}.bd-lines :is(th,td){padding-inline:0 var(--wb-s2)}.bd-lines .number{overflow-wrap:anywhere}}
+</style></head>
+<body>
+<!-- Production board for a wall screen (references/patterns/board.md). Read only, no controls. ?feed=live|stall|gap  ?data=normal|stress|empty
+     ?theme=light. Data is fictional. -->
+<div class="aham-workbench wb-bare is-board" data-theme="dark" aria-label="生产看板示例">
+  <header class="bd-head"><h1>机加工车间 · 今日生产</h1><div class="bd-time"><span class="wb-status" id="fresh" role="status"><b></b><span></span></span><span id="at"></span></div></header>
+  <div id="alert"></div>
+  <main class="bd-body" id="body"></main>
+</div>
+<script type="module" src="./board.mjs"></script>
+</body></html>
