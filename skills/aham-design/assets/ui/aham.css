@@ -509,7 +509,7 @@
 :where(.aham-workbench) .wb-field.is-number{text-align:end;font-variant-numeric:tabular-nums}
 :where(.aham-workbench) :is(input[type=checkbox],input[type=radio]){appearance:none;display:inline-grid;place-content:center;flex:none;width:14px;height:14px;margin:0;border:1px solid var(--wb-line-strong);border-radius:var(--wb-control-radius);background:var(--wb-bg);vertical-align:middle;cursor:pointer}
 :where(.aham-workbench) input[type=radio]{border-radius:50%}
-:where(.aham-workbench) :is(input[type=checkbox],input[type=radio]):is(:checked,:indeterminate){border-color:var(--wb-ink);background:var(--wb-ink)}
+:where(.aham-workbench) :is(input[type=checkbox]:is(:checked,:indeterminate),input[type=radio]:checked){border-color:var(--wb-ink);background:var(--wb-ink)}
 :where(.aham-workbench) input[type=checkbox]:checked::before{content:'';width:8px;height:8px;background:var(--wb-bg);clip-path:polygon(14% 44%,0 59%,40% 100%,100% 25%,86% 11%,40% 70%)}
 :where(.aham-workbench) input[type=checkbox]:indeterminate::before{content:'';width:8px;height:2px;background:var(--wb-bg)}
 :where(.aham-workbench) input[type=radio]:checked::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--wb-bg)}
@@ -547,10 +547,10 @@
 :where(.aham-workbench) .wb-table .number{text-align:end;font-variant-numeric:tabular-nums}
 :where(.aham-workbench) .wb-cell-title{display:block;overflow:hidden;text-overflow:ellipsis}
 :where(.aham-workbench) .wb-cell-sub{display:none;color:var(--wb-muted);font-variant-numeric:tabular-nums}
-:where(.aham-workbench) .wb-table input{display:block;text-align:end;font-variant-numeric:tabular-nums;border:1px solid transparent;border-radius:var(--wb-control-radius);width:100%;height:var(--wb-field);padding:0 var(--wb-s1);background:transparent;appearance:textfield}
+:where(.aham-workbench) .wb-table input:not([type=checkbox],[type=radio]){display:block;text-align:end;font-variant-numeric:tabular-nums;border:1px solid transparent;border-radius:var(--wb-control-radius);width:100%;height:var(--wb-field);padding:0 var(--wb-s1);background:transparent;appearance:textfield}
 :where(.aham-workbench) .wb-table input::-webkit-inner-spin-button{appearance:none}
 @media (hover: hover) and (pointer: fine){
-:where(.aham-workbench) .wb-table input:hover{background:var(--wb-bg);border-color:var(--wb-line)}
+:where(.aham-workbench) .wb-table input:not([type=checkbox],[type=radio]):hover{background:var(--wb-bg);border-color:var(--wb-line)}
 }
 :where(.aham-workbench) .wb-table tfoot td{height:var(--wb-header-row);font-weight:500;border-bottom:0}
 :where(.aham-workbench) .wb-table-hint{display:flex;justify-content:space-between;flex-wrap:wrap;gap:var(--wb-s2);color:var(--wb-muted);padding:var(--wb-s1) 0 var(--wb-s4)}
@@ -1820,6 +1820,7 @@
 .aham-workbench :is(button,.wb-btn),.aham-workbench :is(input:not([type=checkbox],[type=radio]),select){min-height:var(--wb-touch)}
 .aham-workbench :is(input,select,textarea){font-size:var(--wb-touch-input)}
 .aham-workbench{--wb-check-col:var(--wb-touch)}
+.aham-workbench .wb-choice{min-height:var(--wb-touch)}
 .aham-workbench .wb-composer-hint{display:none}
 .aham-workbench .wb-rail{display:none}
 .aham-workbench.expanded .wb-rail{display:flex}
@@ -1896,6 +1897,7 @@
 @media (pointer:coarse){
 .aham-workbench :is(button,.wb-btn),.aham-workbench :is(input:not([type=checkbox],[type=radio]),select){min-height:var(--wb-touch);min-width:var(--wb-touch)}
 .aham-workbench{--wb-check-col:var(--wb-touch)}
+.aham-workbench .wb-choice{min-height:var(--wb-touch)}
 .aham-workbench :is(input,select,textarea){font-size:var(--wb-touch-input)}
 .aham-workbench .wb-seg.sm{height:auto}
 .aham-workbench .wb-chip{height:var(--wb-touch)}

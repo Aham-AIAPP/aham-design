@@ -106,7 +106,7 @@
 :where(.aham-workbench) .wb-field.is-number{text-align:end;font-variant-numeric:tabular-nums}
 :where(.aham-workbench) :is(input[type=checkbox],input[type=radio]){appearance:none;display:inline-grid;place-content:center;flex:none;width:14px;height:14px;margin:0;border:1px solid var(--wb-line-strong);border-radius:var(--wb-control-radius);background:var(--wb-bg);vertical-align:middle;cursor:pointer}
 :where(.aham-workbench) input[type=radio]{border-radius:50%}
-:where(.aham-workbench) :is(input[type=checkbox],input[type=radio]):is(:checked,:indeterminate){border-color:var(--wb-ink);background:var(--wb-ink)}
+:where(.aham-workbench) :is(input[type=checkbox]:is(:checked,:indeterminate),input[type=radio]:checked){border-color:var(--wb-ink);background:var(--wb-ink)}
 :where(.aham-workbench) input[type=checkbox]:checked::before{content:'';width:8px;height:8px;background:var(--wb-bg);clip-path:polygon(14% 44%,0 59%,40% 100%,100% 25%,86% 11%,40% 70%)}
 :where(.aham-workbench) input[type=checkbox]:indeterminate::before{content:'';width:8px;height:2px;background:var(--wb-bg)}
 :where(.aham-workbench) input[type=radio]:checked::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--wb-bg)}

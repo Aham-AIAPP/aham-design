@@ -19,10 +19,6 @@ import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 
 const SAMPLES = ['examples/list.html', 'examples/variants.html?v=a', 'examples/variants.html?v=b', 'examples/variants.html?v=c'];
-const {values: opt} = parseArgs({options: {
-  base: {type: 'string'}, pages: {type: 'string', default: SAMPLES.join(',')}, data: {type: 'string', default: 'normal,stress,empty'},
-  widths: {type: 'string', default: '1280,1024,768,390'}, out: {type: 'string'}, browser: {type: 'string', default: 'chromium'}, port: {type: 'string', default: '8772'},
-}});
 
 // 在页面里执行，返回 [{ check, where, detail }]。
 export function probe({touch}) {
@@ -59,6 +55,10 @@ export function probe({touch}) {
 }
 
 async function main() {
+  const {values: opt} = parseArgs({options: {
+    base: {type: 'string'}, pages: {type: 'string', default: SAMPLES.join(',')}, data: {type: 'string', default: 'normal,stress,empty'},
+    widths: {type: 'string', default: '1280,1024,768,390'}, out: {type: 'string'}, browser: {type: 'string', default: 'chromium'}, port: {type: 'string', default: '8772'},
+  }});
   const playwright = await import('@playwright/test').catch(() => createRequire(import.meta.url)('playwright'));
   const list = v => v.split(',').map(x => x.trim()).filter(Boolean);
   let base = opt.base, server;

@@ -960,7 +960,7 @@ export function setSingleKeyShortcuts(on) {
 }
 export const singleKeyShortcuts = () => singleKeys;
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-const KEY_LABEL = { mod: isMac ? '⌘' : 'Ctrl', shift: isMac ? '⇧' : 'Shift', alt: isMac ? '⌥' : 'Alt', enter: 'Enter', escape: 'Esc', space: '空格', up: '↑', down: '↓', home: 'Home', end: 'End', f10: 'F10', '/': '/', '?': '?' };
+const KEY_LABEL = { mod: isMac ? '⌘' : 'Ctrl', shift: isMac ? '⇧' : 'Shift', alt: isMac ? '⌥' : 'Alt', enter: 'Enter', escape: 'Esc', space: '空格', up: '↑', down: '↓', left: '←', right: '→', home: 'Home', end: 'End', f10: 'F10', '/': '/', '?': '?' };
 export function formatKeys(keys) {
   return keys.split(' ').map(step => step.split('+').map(k => KEY_LABEL[k] ?? k.toUpperCase()).join(isMac ? '' : '+'));
 }

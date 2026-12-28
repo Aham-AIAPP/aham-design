@@ -29,6 +29,9 @@ const CSS = `
 .vb-notes tr[aria-current] th{box-shadow:inset 2px 0 0 var(--wb-blue);padding-inline-start:var(--wb-s2)}
 @media (max-width:640px),(pointer:coarse){.aham-workbench .vb-bar button{height:var(--wb-touch);min-height:var(--wb-touch)}.vb-notes{inset-block-end:calc(var(--wb-s4) + 2 * var(--wb-touch) + var(--wb-s6))}}
 @media (max-width:640px){.vb-bar{flex-wrap:wrap;justify-content:center;gap:var(--wb-s1);width:max-content}.vb-bar .vb-group+.vb-group{padding-inline-start:0;border:0}}
+/* Toasts sit above the bar. */
+.aham-workbench:has(.vb-bar) .wb-toasts{bottom:calc(var(--wb-s4) + var(--wb-touch) + var(--wb-s2))}
+@media (max-width:640px){.aham-workbench:has(.vb-bar) .wb-toasts{bottom:calc(var(--wb-s4) + 2 * var(--wb-touch) + var(--wb-s5))}}
 @media print{.vb-bar,.vb-notes{display:none}}`;
 
 export function initVariantBar({ root, variants, datasets = [], notes = '取舍说明', onChange }) {

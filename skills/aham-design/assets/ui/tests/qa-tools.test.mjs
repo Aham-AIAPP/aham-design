@@ -2,6 +2,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {judge, compareRuns} from '../qa/eval/score.mjs';
 import {arrivals, ACTIONS, riskOf, gapOf, byUrgency} from '../examples/variants-model.mjs';
 import {makeProjects, stressProjects} from '../examples/list-model.mjs';
@@ -13,6 +15,12 @@ test('the evaluation set holds ten complete tasks', () => {
   assert.equal(tasks.length, 10);
   assert.equal(new Set(tasks.map(t => t.id)).size, 10);
   for (const t of tasks) assert.ok(t.prompt && t.data && Array.isArray(t.expect) && t.review.length === 3, t.id);
+});
+
+test('the scoring script starts and explains its commands', () => {
+  const r = spawnSync(process.execPath, [fileURLToPath(new URL('../qa/eval/score.mjs', import.meta.url)), 'help'], {encoding: 'utf8'});
+  assert.equal(r.status, 2);
+  assert.ok(r.stderr.startsWith('用法'), r.stderr);
 });
 
 test('a task without a finished human review does not pass', () => {
