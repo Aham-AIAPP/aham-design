@@ -27,7 +27,7 @@
 | [examples/](examples/) | 示例页，数据全部虚构；侧栏写在 `_rail.html`，构建时复制进各页 |
 | [assets/icons/](assets/icons/) | Lucide 图标（ISC 许可） |
 | [docs/react.md](docs/react.md) | React 里的接入写法 |
-| [scripts/](scripts/)、[tests/](tests/)、[qa/](qa/) | 构建、检查、测试和截图脚本；`qa/stress.mjs` 是挤压测试，`qa/variant-bar.mjs` 是方案切换条，[qa/eval/](qa/eval/README.md) 是 10 道评测题 |
+| [scripts/](scripts/)、[tests/](tests/)、[qa/](qa/) | 构建、检查、测试和截图脚本；`qa/stress.mjs` 是挤压测试，`qa/variant-bar.mjs` 是方案切换条，`qa/scenes.mjs` 是场景用例，`qa/rule-checks.mjs` 是带编号的规则检查，[qa/studio/](qa/studio/index.html) 是设计实验室，`scripts/manifest.mjs` 生成版本清单，[qa/eval/](qa/eval/README.md) 是 10 道评测题 |
 
 ## 示例页
 
@@ -41,6 +41,11 @@
 | [对外填报页](examples/form.html) | 单栏居中、分段进度、附件跟随问题 |
 | [设置页](examples/settings.html) | 分区设置、立即生效、危险操作 |
 | [三方案对比](examples/variants.html) | 同一任务的分组列表、时间轴和逐条处理，底部切换方案和数据，附取舍说明 |
+| [到货处理](examples/arrivals.html) | 按延误排序、详情抽屉、批量催交、只重试失败的、只读和无权限 |
+| [采购申请](examples/requisition.html) | 主子表录入，定位高于标准价的行，提交失败后内容还在 |
+| [Pad 点检](examples/inspection.html) | 逐项填写、异常处置、撤销、按单号暂存 |
+| [PDA 连续扫码](examples/scan.html) | 事件编号去重，断网续传，撤销 |
+| [生产看板](examples/board.html) | 最后更新时间、数据过期、无数据 |
 | [控件总览](examples/controls.html) | 按钮、输入框、选择控件、状态、标签、提示条、阶段条、时间线 |
 
 ## 检查
@@ -50,4 +55,24 @@ npm run build   # 由 tokens.json、src/、js/ 生成 aham.css 和 aham.js
 npm run check   # 构建核对、lint、契约、主题生成和 node 测试
 ```
 
-浏览器回归、截图和挤压测试（`npm run test:browser`、`npm run shots`、`npm run stress`）要用 Playwright 和 Chromium，本机没有时跳过。
+下面这些要用 Playwright 的 Chromium 和 WebKit，本机没有时跳过：
+
+```bash
+npm run test:browser   # 组件回归
+npm run test:scenes    # 十个场景用例
+npm run test:studio    # 设计实验室和规则反例
+npm run stress         # 挤压测试
+npm run shots          # 示例页截图
+```
+
+## 版本清单
+
+使用方锁定一份版本，升级前先比较：
+
+```bash
+npm run manifest -- --out aham-manifest.json --consumer 项目名   # 生成
+npm run manifest -- --verify aham-manifest.json --dir static/aham # 核对自己那份文件
+npm run manifest -- --diff 上一份.json                            # 列出不兼容和改动
+```
+
+回退时换回上一份文件和清单，再核对一遍。

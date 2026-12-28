@@ -6,6 +6,19 @@
 
 ## [Unreleased]
 
+### 新增
+
+- 设计实验室 `qa/studio/`：发布版和候选版并排，共用数据、筛选和选中项。改动能撤销、重做、恢复，导出成差异包；导入时有冲突就一项都不写。只在本地运行，不改 `tokens.json`。
+- `qa/studio/shots.mjs`：按差异包生成对照截图和去色截图，记录实际用到的字体。
+- 五个场景示例页：到货处理、采购申请、Pad 点检、PDA 连续扫码、生产看板。
+- `references/patterns/`：十种业务模式。八种有示例页和自动用例，审批退回和失败恢复只有说明。
+- `qa/scenes.mjs`（`npm run test:scenes`）：十个场景用例，在 Chromium 和 WebKit 里走完整件事。CI 运行。
+- `qa/rule-checks.mjs`：13 条带编号的规则检查，每条都有反例和正例（`npm run test:studio`）。
+- 组件契约第 4 版：增加适用范围、不适用条件、理由、正反例和检查编号。八类组件已升级，第 3 版照常识别。新增侧面板契约。
+- `references/workflow/visual.md`：视觉实验步骤和候选设计语言。候选语言没有写进规则。
+- `scripts/manifest.mjs`：版本清单，供使用方锁定、核对和比较。
+- 产品检查新增 `delivery`：交付目录里留有实验室、测试开关或评审记录时失败。
+
 ### 变更
 
 - 挤压测试按设备区分触屏，不再按宽度猜：`--widths` 换成 `--devices`，新增 1280 宽的触屏平板。触屏点击区域宽和高都要 44px，原来宽度只要 24px。
@@ -24,6 +37,7 @@
 
 ### 修复
 
+- `initPanels()` 的 `show()` 对没有开关按钮的面板不起作用。
 - Windows 上生成 Word 报「拒绝访问」：整理属性顺序时，源文件还开着就被替换。改为关闭后再替换。
 - Windows 上克隆后 `npm run check` 报生成文件过期：新增 `.gitattributes`，检出统一用 LF。
 - Windows 上产品检查没有跳过 `vendor/` 目录。

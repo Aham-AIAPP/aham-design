@@ -28,7 +28,8 @@ description: >
 | `references/ppt.md` | PPT 通用规范：画布、字体、字号、颜色、线宽和页面框架 |
 | `references/web.md` | 网页规范：网页提案、方案说明、报告、周报这类阅读型单页网页 |
 | `references/app.md` | 界面规范：电脑浏览器里的业务管理系统，读取顺序、页型选择和生成时的硬约束 |
-| `references/workflow/` | 界面设计的五个步骤：调研、多方案对比、极端数据检查、独立评审、规则学习。做到哪一步读哪一篇 |
+| `references/patterns/` | 十种业务模式：角色、状态、步骤、失败恢复和用例。先读 README 选一种 |
+| `references/workflow/` | 界面设计的六个步骤：调研、多方案对比、视觉实验、极端数据检查、独立评审、规则学习。做到哪一步读哪一篇 |
 | `assets/ui/` | 界面的样式 `aham.css`、脚本 `aham.js`、设计理念、规则、组件契约和示例页，说明见 `assets/ui/README.md` |
 | `../aham-word/` | Word 引擎技能，也含阅读型网页的渲染器 `scripts/build_html.py` 和审计脚本 `scripts/audit_html.py` |
 | `../aham-ppt/` | PPT 引擎技能：HTML 幻灯片组件、预览、排版检查和 PPTX 导出 |
@@ -91,7 +92,7 @@ python3 -c "import sys; sys.path.insert(0, '${CLAUDE_SKILL_DIR}/../aham-word/scr
 
 ## 业务系统界面的生成流程
 
-1. 按 `references/app.md` 的「读取顺序」读设计理念、规则和组件契约，再按「页型选择」选页型。
+1. 按 `references/app.md` 的「读取顺序」读设计理念、规则和组件契约，再从 `references/patterns/README.md` 选业务模式，按「页型选择」选页型。
 2. 新设计和改版先按 `assets/ui/rules/9-验收.md` 9.6 出方案，用户确认后再写页面。
    改动范围决定读哪几篇步骤说明：
 
@@ -99,6 +100,7 @@ python3 -c "import sys; sys.path.insert(0, '${CLAUDE_SKILL_DIR}/../aham-word/scr
    |---|---|
    | 新页面、改版 | `research.md`、`variants.md`、`stress.md`、`review.md` |
    | 已有页面改版式 | `stress.md`、`review.md` |
+   | 改颜色、字号、间距或表面 | `visual.md`、`stress.md` |
    | 改文案、修缺陷 | 不读 |
    | 用户改了设计并说明原因，或同类意见出现第二次 | `rule-learning.md` |
 
@@ -125,4 +127,4 @@ python3 -m unittest discover -s tests
 cd skills/aham-design/assets/ui && npm run build && npm run check
 ```
 
-界面的浏览器回归、挤压测试和截图（`npm run test:browser`、`npm run stress`、`npm run shots`）要用 Playwright 的 Chromium 和 WebKit，本机没有时由仓库的 CI 运行。
+界面的浏览器回归、挤压测试和截图、场景用例和设计实验室（`npm run test:browser`、`npm run stress`、`npm run shots`、`npm run test:scenes`、`npm run test:studio`）要用 Playwright 的 Chromium 和 WebKit，本机没有时由仓库的 CI 运行。

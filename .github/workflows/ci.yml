@@ -82,7 +82,7 @@ jobs:
   # Playwright 1.56.1 不支持 ubuntu 26.04，ubuntu-latest 换到 26.04 后装不上浏览器，这里固定 24.04
   ui-browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -105,6 +105,12 @@ jobs:
       - name: 评分程序自测
         working-directory: ${{ env.UI_DIR }}
         run: npm run test:eval
+      - name: 场景用例
+        working-directory: ${{ env.UI_DIR }}
+        run: npm run test:scenes
+      - name: 设计实验室和规则反例
+        working-directory: ${{ env.UI_DIR }}
+        run: npm run test:studio
       - name: 挤压测试
         working-directory: ${{ env.UI_DIR }}
         run: |
