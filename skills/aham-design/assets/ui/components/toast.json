@@ -1,7 +1,7 @@
 {
   "slug": "toast",
   "name": "轻提示",
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "confidence": "high",
   "implementation": "aham.css",
   "behavior": "aham.js",
@@ -60,5 +60,46 @@
     "用轻提示报告表单错误",
     "彩色成功 / 失败图标",
     "需要手动关闭的轻提示"
+  ],
+  "appliesTo": [
+    "确认刚完成的操作，可带「撤销」"
+  ],
+  "notFor": [
+    {
+      "when": "要修改才能继续的错误",
+      "use": "字段旁的说明，或提示条"
+    },
+    {
+      "when": "批量处理有失败",
+      "use": "showBatchResult 列出失败项"
+    },
+    {
+      "when": "持续存在的情况，例如离线",
+      "use": "页面上的状态"
+    }
+  ],
+  "scope": "整个页面，最多同时 3 条",
+  "limits": [
+    "最多 3 条",
+    "4 秒后消失，悬停或聚焦时停住",
+    "文字不超过 20 个字"
+  ],
+  "reasons": [
+    "会消失的提示不能放必须处理的内容"
+  ],
+  "examples": {
+    "do": [
+      "「已催交 机械密封」加「撤销」"
+    ],
+    "dont": [
+      "「保存失败，请检查第 3 行」放在轻提示里"
+    ]
+  },
+  "statesNotApplicable": [
+    "disabled：轻提示不会停用",
+    "loading：保存过程写在按钮上"
+  ],
+  "checks": [
+    "TST-01"
   ]
 }

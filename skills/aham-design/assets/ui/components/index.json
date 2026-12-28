@@ -93,6 +93,13 @@
       "preview": "examples/shell.html"
     },
     {
+      "slug": "side-panel",
+      "name": "侧面板（抽屉）",
+      "group": "外框和页面",
+      "specification": "rules/4-页面.md#47-列表键盘和预览",
+      "preview": "examples/arrivals.html"
+    },
+    {
       "slug": "list-view",
       "name": "列表",
       "group": "外框和页面",

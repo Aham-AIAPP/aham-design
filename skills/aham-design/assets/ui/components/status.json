@@ -1,6 +1,6 @@
 {
   "slug": "status",
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "implementation": "aham.css",
   "name": "状态",
   "intent": "说明记录或单据处在哪一步",
@@ -38,5 +38,57 @@
     "彩色徽章",
     "整行底色",
     "只有颜色没有文字"
+  ],
+  "states": [
+    "draft",
+    "wait",
+    "info",
+    "success",
+    "warning",
+    "danger"
+  ],
+  "keyboard": [
+    "不接收焦点；要能操作时放进按钮"
+  ],
+  "appliesTo": [
+    "说明一条记录现在处在哪一步，或有没有风险"
+  ],
+  "notFor": [
+    {
+      "when": "归类，不随流程变化",
+      "use": "标签 .wb-tag"
+    },
+    {
+      "when": "说明整条流程走到哪",
+      "use": "阶段条 stages"
+    },
+    {
+      "when": "页面级的提醒",
+      "use": "提示条 .wb-strip"
+    }
+  ],
+  "scope": "一条记录或一个数据来源",
+  "limits": [
+    "文字 2–8 个字",
+    "一条记录在一处只显示一个状态"
+  ],
+  "reasons": [
+    "色觉不同的人和黑白打印都要靠文字分辨",
+    "整行上色后，真正要处理的那条反而不突出"
+  ],
+  "examples": {
+    "do": [
+      "「晚 6 天」配红点，能直接看出严重程度"
+    ],
+    "dont": [
+      "只有红点没有文字",
+      "用红色表示「重要客户」"
+    ]
+  },
+  "statesNotApplicable": [
+    "hover、focus、pressed、disabled：状态不能操作"
+  ],
+  "checks": [
+    "STS-01"
   ]
 }

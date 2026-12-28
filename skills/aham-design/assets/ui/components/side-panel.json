@@ -1,0 +1,96 @@
+{
+  "slug": "side-panel",
+  "name": "侧面板（抽屉）",
+  "schemaVersion": 4,
+  "implementation": "aham.css",
+  "behavior": "aham.js",
+  "intent": "不离开列表或正文，查看或处理一条记录",
+  "preview": "examples/arrivals.html",
+  "reference": "examples/list.html",
+  "specification": "rules/4-页面.md#47-列表键盘和预览",
+  "api": {
+    "initPanels": "initPanels(root) → { show(id, { focus, layer, returnTo }), current(), destroy }；按钮写 data-panel-toggle=\"面板 id\""
+  },
+  "classes": [
+    ".wb-panel"
+  ],
+  "variantDimensions": [
+    {
+      "axis": "data-size",
+      "values": [
+        "（不写：窄栏）",
+        "wide"
+      ]
+    }
+  ],
+  "markup": {
+    "panel": "<aside class=\"wb-panel\" id=\"detail\" data-size=\"wide\" tabindex=\"-1\" aria-label=\"到货详情\" hidden>…</aside>"
+  },
+  "states": [
+    "closed",
+    "open",
+    "floating（1024px 以下浮在内容上）",
+    "leaving"
+  ],
+  "rules": [
+    "一次只开一个面板；再点同一行收起",
+    "关闭后焦点回到打开它的那一行",
+    "开合途中再次操作，以最后一次为准，不残留遮罩",
+    "减少动态效果时只变透明度",
+    "保存失败留在面板里，内容不清空"
+  ],
+  "keyboard": [
+    "Esc 关闭",
+    "Tab 在面板和页面之间正常移动，面板不困住焦点"
+  ],
+  "accessibility": [
+    "有 aria-label",
+    "有可见的关闭按钮，或打开它的开关按钮写 aria-pressed"
+  ],
+  "doNotInvent": [
+    "半透明遮罩",
+    "面板里再开第二层面板"
+  ],
+  "appliesTo": [
+    "在列表里连续查看多条记录的详情",
+    "处理一条记录，同时要看着列表"
+  ],
+  "notFor": [
+    {
+      "when": "必须先处理完才能继续",
+      "use": "弹窗 confirm-dialog 或 create-dialog"
+    },
+    {
+      "when": "内容超过两屏，或要长时间编辑",
+      "use": "记录详情页 record-detail"
+    },
+    {
+      "when": "选一个值",
+      "use": "选择菜单 command-menu"
+    }
+  ],
+  "scope": "一个页面一次一个面板；面板自己算一个任务区域",
+  "limits": [
+    "宽度用 --wb-panel-narrow 或 --wb-panel-wide，手机上不超过屏幕宽",
+    "开合 200ms 以内"
+  ],
+  "reasons": [
+    "列表留在原处，看完一条接着看下一条，不用找回位置"
+  ],
+  "examples": {
+    "do": [
+      "点物料名打开详情，按 Esc 收起，焦点回到物料名"
+    ],
+    "dont": [
+      "用抽屉放整张单据的编辑",
+      "关闭后焦点跳到页面顶部"
+    ]
+  },
+  "statesNotApplicable": [
+    "disabled：不能打开时隐藏入口",
+    "aria-invalid：错误写在面板里的字段旁"
+  ],
+  "checks": [
+    "PNL-01"
+  ]
+}

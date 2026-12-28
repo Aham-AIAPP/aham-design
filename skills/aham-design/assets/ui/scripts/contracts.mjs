@@ -1,13 +1,15 @@
 // Checks components/*.json. Run: node scripts/contracts.mjs   (exit 1 on any error; --coverage lists unclaimed classes)
 //   1. Each contract matches components/schema.json (the subset of JSON Schema it uses: type, required, enum,
-//      properties, items, additionalProperties).
+//      properties, items, additionalProperties, const, if / then). Versions 3 and 4 are both read; 4 needs more fields.
 //   2. slug is the file name; index.json lists every contract once, with the same name and specification.
 //   3. Every wb- class in classes and markup exists in aham.css.
 //   4. Every function named in api is exported by aham.js, unless the contract says "sample": true.
 //   5. specification points at a rules/ file and a heading in it; preview and reference exist.
 //   6. Every class in aham.css is claimed by a contract.
+//   7. Every number in checks is registered in qa/rule-checks.mjs for that component.
 import {readFileSync, readdirSync, existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import {CHECKS} from '../qa/rule-checks.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = f => readFileSync(new URL(f, root), 'utf8');
@@ -18,6 +20,7 @@ export function validate(value, schema, at = '') {
   const errors = [];
   const types = [schema.type].flat().filter(Boolean);
   if (types.length && !types.includes(typeOf(value))) return [`${at || '/'}: 应为 ${types.join(' 或 ')}，实际是 ${typeOf(value)}`];
+  if ('const' in schema && value !== schema.const) errors.push(`${at}: 应为 ${JSON.stringify(schema.const)}`);
   if (schema.enum && !schema.enum.includes(value)) errors.push(`${at}: 取值 ${JSON.stringify(value)} 不在 ${JSON.stringify(schema.enum)} 里`);
   if (typeOf(value) === 'object') {
     for (const k of schema.required ?? []) if (!(k in value)) errors.push(`${at}/${k}: 缺少必填字段`);
@@ -28,6 +31,7 @@ export function validate(value, schema, at = '') {
     }
   }
   if (typeOf(value) === 'array' && schema.items) value.forEach((v, i) => errors.push(...validate(v, schema.items, `${at}/${i}`)));
+  if (schema.if && !validate(value, schema.if, at).length) errors.push(...validate(value, schema.then ?? {}, at));
   return errors;
 }
 
@@ -77,6 +81,7 @@ export async function contracts() {
     // API: names written as name( in the api text or as the keys of an api object.
     const api = typeof c.api === 'object' ? Object.keys(c.api) : calls(String(c.api ?? ''));
     if (!c.sample) for (const n of new Set(api)) if (!exported.has(n)) errors.push(`${at}: api 里的 ${n} 不是 aham.js 的导出`);
+    for (const id of c.checks ?? []) { const k = CHECKS.find(x => x.id === id); if (!k) errors.push(`${at}: 检查 ${id} 没有登记在 qa/rule-checks.mjs`); else if (k.component && k.component !== c.slug) errors.push(`${at}: 检查 ${id} 登记给了 ${k.component}`); }
     // Links.
     const [file, hash] = c.specification.split('#');
     if (!existsSync(new URL(file, root))) errors.push(`${at}: specification 指向的 ${file} 不存在`);

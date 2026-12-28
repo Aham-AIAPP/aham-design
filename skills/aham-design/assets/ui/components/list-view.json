@@ -1,7 +1,7 @@
 {
   "slug": "list-view",
   "name": "列表",
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "confidence": "high",
   "specification": "rules/4-页面.md#43-列表页",
   "reference": "examples/list.html",
@@ -111,5 +111,47 @@
   "markup": {
     "table": "<table class=\"wb-table wb-list-table wb-list-rows\">…<thead>（视觉隐藏，保留给读屏）</thead>…</table>",
     "row": "<tr><td class=\"wb-check\">…</td><td class=\"wb-cell-meta wb-tnum\">PRJ-0033</td><td class=\"wb-cell-icon\">[stageIconHTML]</td><td class=\"wb-cell-name\">东湖厂房照明改造</td><td class=\"wb-cell-end\"><span class=\"wb-tag\" data-cat=\"1\">设施</span></td><td class=\"number wb-cell-meta\">780,800.00</td><td class=\"number wb-cell-meta\">09-30</td><td class=\"wb-cell-end\">[personHTML compact]</td></tr>"
-  }
+  },
+  "appliesTo": [
+    "查找、比较、批量处理同一类记录"
+  ],
+  "notFor": [
+    {
+      "when": "一次只处理一条，要看完整内容再决定",
+      "use": "逐条处理，见示例 variants.html 的方案 C"
+    },
+    {
+      "when": "有上下级关系",
+      "use": "多层明细 tree-table"
+    },
+    {
+      "when": "现场触屏上只有十几条",
+      "use": "每条一块的大按钮列表，见示例 inspection.html"
+    }
+  ],
+  "scope": "一个表格和它的筛选、批量条、翻页",
+  "limits": [
+    "每页 50 条",
+    "标准行高 44px，数据表格 36px，紧凑档再低一级，触屏 44px"
+  ],
+  "reasons": [
+    "一行一个对象、不折行，才能竖着扫读",
+    "失败的行保持勾选，重试时不用再找一遍"
+  ],
+  "examples": {
+    "do": [
+      "批量催交一条失败时，写明是哪条、为什么，只重试这一条"
+    ],
+    "dont": [
+      "批量操作有失败，只提示「操作完成」",
+      "未知金额显示成 0.00"
+    ]
+  },
+  "statesNotApplicable": [
+    "aria-invalid：单元格编辑的错误由输入框契约规定"
+  ],
+  "checks": [
+    "TBL-01",
+    "TBL-02"
+  ]
 }

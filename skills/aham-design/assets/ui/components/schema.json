@@ -9,7 +9,7 @@
   "properties": {
     "slug": { "type": "string", "description": "和文件名相同" },
     "name": { "type": "string" },
-    "schemaVersion": { "type": "number", "enum": [3] },
+    "schemaVersion": { "type": "number", "enum": [3, 4], "description": "4 起必须写适用条件、替代方式、理由、正反例和检查编号" },
     "confidence": { "type": "string", "enum": ["high", "medium", "low"] },
     "implementation": { "type": "string", "enum": ["aham.css"] },
     "behavior": { "type": "string", "description": "行为所在：aham.js，或 examples/ 下的样板脚本" },
@@ -26,6 +26,14 @@
     "keyboard": { "type": ["array", "object"] },
     "accessibility": { "type": "array", "items": { "type": "string" } },
     "doNotInvent": { "type": "array", "items": { "type": "string" } },
+    "appliesTo": { "type": "array", "description": "适用条件", "items": { "type": "string" } },
+    "notFor": { "type": "array", "description": "不适用的情况和替代方式", "items": { "type": "object", "required": ["when", "use"], "additionalProperties": false, "properties": { "when": { "type": "string" }, "use": { "type": "string" } } } },
+    "scope": { "type": "string", "description": "规则按什么范围计算，例如一个任务区域、一行、一个弹窗" },
+    "limits": { "type": "array", "description": "数量、长度、尺寸的上限和下限", "items": { "type": "string" } },
+    "reasons": { "type": "array", "description": "主要规则的理由", "items": { "type": "string" } },
+    "examples": { "type": "object", "required": ["do", "dont"], "additionalProperties": false, "properties": { "do": { "type": "array", "items": { "type": "string" } }, "dont": { "type": "array", "items": { "type": "string" } } } },
+    "statesNotApplicable": { "type": "array", "description": "不适用的状态和原因", "items": { "type": "string" } },
+    "checks": { "type": "array", "description": "qa/rule-checks.mjs 里的检查编号", "items": { "type": "string" } },
     "variantDimensions": { "type": "array", "items": { "type": "object", "required": ["axis", "values"] } },
     "anatomy": { "type": "object" },
     "itemSchema": { "type": "string" },
@@ -34,5 +42,7 @@
     "reserved": { "type": "object" },
     "lifecycle": { "type": "array", "description": "状态清单：每个状态能改哪些字段、有哪些操作、下一步提示条怎么写", "items": { "type": "object", "required": ["status", "editable", "actions", "next"], "additionalProperties": false, "properties": { "status": { "type": "string" }, "editable": { "type": ["boolean", "array"] }, "actions": { "type": "array", "items": { "type": "string" } }, "next": { "type": "string" } } } },
     "visibility": { "type": "object", "description": "多方共用的对象里每个部分的可见范围：both 双方可见，ours 仅我方，ours-until-confirmed 我方确认前仅我方", "additionalProperties": { "type": "string", "enum": ["both", "ours", "ours-until-confirmed"] } }
-  }
+  },
+  "if": { "properties": { "schemaVersion": { "const": 4 } } },
+  "then": { "required": ["states", "keyboard", "accessibility", "appliesTo", "notFor", "scope", "limits", "reasons", "examples", "statesNotApplicable", "checks"] }
 }
