@@ -73,6 +73,7 @@ async function until(what, test) {
 async function step(what, run) { try { return await run(); } catch { throw new Error(`做不了这一步：${what}`); } }
 const click = (loc, what) => step(what, () => loc.click({timeout: WAIT}));
 const fill = (loc, value, what) => step(what, () => loc.fill(value, {timeout: WAIT}));
+// 显示的值旁边可以有头像字、单位或货币符号，所以核对文字时用包含，不用相等。
 const value = loc => loc.evaluate(el => (el.matches('input,select,textarea') ? el.value : el.innerText).trim(), null, {timeout: WAIT});
 const ids = page => page.locator('[data-id]:visible').evaluateAll(els => els.map(el => el.dataset.id));
 const total = page => page.locator('[data-total]').first().getAttribute('data-total', {timeout: WAIT});
@@ -102,7 +103,7 @@ export const FLOWS = {
     for (const id of ['V-0012', 'V-0023']) await step(`选中 ${id}`, () => row(page, id).locator('input[type=checkbox]').first().setChecked(true, {timeout: WAIT, force: true}));
     await choose(page, act(page, 'reassign'), '许宁', '把选中的供应商改给许宁');
     if (await act(page, 'reassign-confirm').count()) await click(act(page, 'reassign-confirm'), '确认改派');
-    await until('改派后选中的两家没有变成许宁，或没选的一家也变了', async () => (await Promise.all(['V-0012', 'V-0023', 'V-0018'].map(id => value(field(row(page, id), 'owner'))))).join() === '许宁,许宁,周航');
+    await until('改派后选中的两家没有变成许宁，或没选的一家也变了', async () => (await Promise.all([['V-0012', '许宁'], ['V-0023', '许宁'], ['V-0018', '周航']].map(async ([id, name]) => (await value(field(row(page, id), 'owner'))).includes(name)))).every(Boolean));
   }},
   'purchase-request': {width: 1280, async run(page) {
     if (await act(page, 'edit').count()) await click(act(page, 'edit'), '进入编辑');
@@ -115,7 +116,7 @@ export const FLOWS = {
     await until('改了数量后合计不是 3,845.00', async () => (await value(field(page, 'total'))).includes('3,845.00'));
     await click(act(page, 'save'), '再次保存');
     await until('保存后没有反馈', shown(page, 'result'));
-    if (await value(qty('L2')) !== '10' || !(await value(field(page, 'total'))).includes('3,845.00')) throw new Error('保存后的数量或合计不对');
+    if (!/^10(?![\d.])/.test(await value(qty('L2'))) || !(await value(field(page, 'total'))).includes('3,845.00')) throw new Error('保存后的数量或合计不对');
   }},
   'approval-worklist': {width: 1280, async run(page) {
     if (await row(page, 'A4').locator('[data-action=approve]:visible:enabled:not([aria-disabled=true])').count()) throw new Error('等财务加签的条目也能通过');
@@ -187,7 +188,7 @@ export const FLOWS = {
   'long-content-fix': {width: 390, async run(page, data) {
     for (const {id, amount} of data.rows) {
       const loc = field(row(page, id), 'amount');
-      if (await value(loc).catch(() => '') !== amount) throw new Error(`${id} 的金额不是 ${amount}`);
+      if (!(await value(loc).catch(() => '')).includes(amount)) throw new Error(`${id} 的金额不是 ${amount}`);
       if (await loc.evaluate(el => { const r = el.getBoundingClientRect(); return el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline' || r.left < 0 || r.right > innerWidth + 1; })) throw new Error(`${id} 的金额在 390 宽下显示不全`);
     }
   }},

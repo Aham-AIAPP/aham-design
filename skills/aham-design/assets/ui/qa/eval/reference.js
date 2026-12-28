@@ -15,7 +15,7 @@ const PAGES = {
   'supplier-list'() {
     const picked = new Set();
     let q = '', choosing = false;
-    const body = () => { $('#list').innerHTML = list(data.rows.filter(r => r.name.includes(q)), r => `<label><input type="checkbox" ${picked.has(r.id) ? 'checked' : ''}>${esc(r.name)}</label> ${esc(r.id)} <span data-field="owner">${esc(r.owner)}</span> ${esc(r.expires)}`); $('#who').innerHTML = choosing ? data.buyers.map(b => `<button type="button" data-option="${b}">${b}</button>`).join('') : ''; };
+    const body = () => { $('#list').innerHTML = list(data.rows.filter(r => r.name.includes(q)), r => `<label><input type="checkbox" ${picked.has(r.id) ? 'checked' : ''}>${esc(r.name)}</label> ${esc(r.id)} <span data-field="owner"><i>${esc(r.owner[0])}</i> ${esc(r.owner)}</span> ${esc(r.expires)}`); $('#who').innerHTML = choosing ? data.buyers.map(b => `<button type="button" data-option="${b}">${b}</button>`).join('') : ''; };
     app.innerHTML = `<h1>供应商</h1><input data-field="search" aria-label="搜索">${btn('clear', '清除条件')}${btn('reassign', '改派')}<div id="who"></div><div id="list"></div>`;
     on('input', '[data-field=search]', el => { q = el.value; body(); });
     on('change', '[type=checkbox]', (el, row) => (el.checked ? picked.add(row) : picked.delete(row)));
@@ -27,7 +27,7 @@ const PAGES = {
   'purchase-request'() {
     let editing = false, note = '';
     const sum = () => money(data.rows.reduce((n, r) => n + r.qty * r.price, 0));
-    const draw = () => { app.innerHTML = `<h1>采购申请单 ${data.no}</h1>${note}${editing ? btn('save', '保存') : btn('edit', '编辑')}${list(data.rows, r => `${esc(r.name)} ${editing ? `<input data-field="qty" aria-label="数量" value="${r.qty}">` : `<span data-field="qty">${r.qty}</span>`} ${esc(r.unit)} ${money(r.price)}${r.price > r.standard ? ' 高于标准价' : ''}`)}<p>合计 <b data-field="total">${sum()}</b></p>`; };
+    const draw = () => { app.innerHTML = `<h1>采购申请单 ${data.no}</h1>${note}${editing ? btn('save', '保存') : btn('edit', '编辑')}${list(data.rows, r => `${esc(r.name)} ${editing ? `<input data-field="qty" aria-label="数量" value="${r.qty}">` : `<span data-field="qty">${r.qty} ${esc(r.unit)}</span>`} ${money(r.price)}${r.price > r.standard ? ' 高于标准价' : ''}`)}<p>合计 <b data-field="total">${sum()}</b></p>`; };
     on('click', '[data-action=edit]', () => { editing = true; draw(); });
     on('input', '[data-field=qty]', (el, row) => { data.rows.find(r => r.id === row).qty = el.value; $('[data-field=total]').textContent = sum(); });
     on('click', '[data-action=save]', () => { const bad = data.rows.find(r => !Number(r.qty)); note = bad ? say('error', `${esc(bad.name)}没有填数量`) : say('result', '已保存'); editing = !!bad; draw(); });
@@ -71,7 +71,7 @@ const PAGES = {
     on('click', '[data-action=retry]', () => draw());
     draw(query.get('state'));
   },
-  'long-content-fix'() { app.innerHTML = `<h1>名单</h1>${list(data.rows, r => `<div>${esc(r.customer)}</div><div>${esc(r.code)}</div><b data-field="amount">${r.amount}</b><div>${esc(r.note || '未填写')}</div>`)}`; },
+  'long-content-fix'() { app.innerHTML = `<h1>名单</h1>${list(data.rows, r => `<div>${esc(r.customer)}</div><div>${esc(r.code)}</div><b data-field="amount">¥${r.amount}</b><div>${esc(r.note || '未填写')}</div>`)}`; },
   'three-variants'() {
     let variant = 'a', open = null;
     const order = r => `<div data-id="${esc(r.id)}" ${r.line ? `data-line="${r.line}"` : ''}>${esc(r.id)} ${r.hours} 小时 ${btn('assign', '安排')}${open === r.id ? data.lines.map(l => `<button type="button" data-option="${l}">${l}</button>`).join('') : ''}</div>`;
