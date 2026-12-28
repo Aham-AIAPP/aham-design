@@ -50,6 +50,8 @@ python3 -m unittest discover -s tests
 (cd skills/aham-design/assets/ui && npm run check)
 ```
 
+改了取值、Word 引擎或 PPT 引擎后，再运行 `python scripts/compare_formats.py 输出目录`，核对同一份内容在网页、Word、PPT 和 PDF 里是否一致，依赖见 [cross-format.md](skills/aham-design/references/cross-format.md)。
+
 `tests/test_ppt_tokens.py` 里调用 Node 的部分，要先在 `skills/aham-ppt/assets/html2pptx` 运行 `npm install`，否则跳过。
 
 ## 许可

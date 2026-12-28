@@ -26,11 +26,11 @@ export function inspectElement(path) {
   const find = (e, prop) => {
     let best = null;
     rules.forEach((r, order) => {
-      const value = [prop, ...(SHORT[prop] ?? [])].map(p => r.style.getPropertyValue(p)).find(Boolean);
+      const name = [prop, ...(SHORT[prop] ?? [])].find(p => r.style.getPropertyValue(p)), value = name && r.style.getPropertyValue(name);
       if (!value) return;
       for (const sel of split(r.selectorText)) {
         let hit = false; try { hit = !/::/.test(sel) && e.matches(sel); } catch { /* 浏览器不认识的选择器 */ }
-        if (hit) { const w = weight(sel); if (!best || w > best.w || (w === best.w && order > best.order)) best = {w, order, value, selector: sel.trim()}; }
+        if (hit) { const w = weight(sel); if (!best || w > best.w || (w === best.w && order > best.order)) best = {w, order, value, name, selector: sel.trim()}; }
       }
     });
     const own = [prop, ...(SHORT[prop] ?? [])].map(p => e.style.getPropertyValue(p)).find(Boolean);
@@ -44,6 +44,9 @@ export function inspectElement(path) {
     // font 简写里只留和这一项有关的部分。
     const font = from && /^(font-size|line-height)$/.test(prop) && /(var\([^)]*\)|\S+)\s*\/\s*(var\([^)]*\)|\S+)/.exec(from.value);
     if (font) from = {...from, value: font[prop === 'font-size' ? 1 : 2]};
+    // padding 简写按位置取：第一个是上下，第二个是左右。
+    const pad = from && /^padding-(inline|block)-start$/.exec(prop), parts = pad && from.value.match(/(?:[\w-]+\([^()]*(?:\([^()]*\)[^()]*)*\)|\S)+/g);
+    if (parts?.length > 1 && from.name === 'padding') from = {...from, value: pad[1] === 'block' ? parts[0] : parts[3] ?? parts[1]};
     const vars = from ? [...from.value.matchAll(/var\(--wb-([\w-]+)/g)].map(m => m[1]) : [];
     return from ? [{prop, label, value, selector: from.selector, vars}] : [];
   });

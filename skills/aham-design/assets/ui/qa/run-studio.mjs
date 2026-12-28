@@ -91,6 +91,8 @@ async function studio(browser, engine) {
     await side('next').locator('tr[data-id] td').nth(3).click();
     const picked = await page.locator('#picked-body').innerText();
     assert.match(picked, /高度：\d+px[\s\S]*候选改为 40px，覆盖 --wb-row → layout\.ui\.size\.row = 36px/);
+    assert.match(picked, /左内边距：8px\s+--wb-s2/);
+    assert.doesNotMatch(picked, /上内边距：0px\s+--wb-s2/);
     // 取值不能用时不写入。
     await field('行高', 'all:row', '999');
     assert.match(await page.locator('#message').innerText(), /填 28 到 64 的整数/);

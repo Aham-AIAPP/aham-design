@@ -30,6 +30,7 @@ description: >
 | `references/app.md` | 界面规范：电脑浏览器里的业务管理系统，读取顺序、页型选择和生成时的硬约束 |
 | `references/patterns/` | 十种业务模式：角色、状态、步骤、失败恢复和用例。先读 README 选一种 |
 | `references/workflow/` | 界面设计的六个步骤：调研、多方案对比、视觉实验、极端数据检查、独立评审、规则学习。做到哪一步读哪一篇 |
+| `references/cross-format.md` | 跨格式核对：改了取值或引擎后，在仓库根运行 `python scripts/compare_formats.py 输出目录`。缺环境的项写「未验证」，不算通过 |
 | `assets/ui/` | 界面的样式 `aham.css`、脚本 `aham.js`、设计理念、规则、组件契约和示例页，说明见 `assets/ui/README.md` |
 | `../aham-word/` | Word 引擎技能，也含阅读型网页的渲染器 `scripts/build_html.py` 和审计脚本 `scripts/audit_html.py` |
 | `../aham-ppt/` | PPT 引擎技能：HTML 幻灯片组件、预览、排版检查和 PPTX 导出 |

@@ -17,6 +17,7 @@
 - 组件契约第 4 版：增加适用范围、不适用条件、理由、正反例和检查编号。八类组件已升级，第 3 版照常识别。新增侧面板契约。
 - `references/workflow/visual.md`：视觉实验步骤和候选设计语言。候选语言没有写进规则。
 - `scripts/manifest.mjs`：版本清单，供使用方锁定、核对和比较。
+- 跨格式核对 `scripts/compare_formats.py`：同一份内容产出网页、Word、PPT 和 PDF，重新抽取后比对金额、合计、流程、标题和页脚，记录引擎、系统、字体和版本。
 - 产品检查新增 `delivery`：交付目录里留有实验室、测试开关或评审记录时失败。
 
 ### 变更
@@ -37,6 +38,7 @@
 
 ### 修复
 
+- Word 页脚的页码在 Word 和 LibreOffice 里刷新后比旁边的字大。
 - `initPanels()` 的 `show()` 对没有开关按钮的面板不起作用。
 - Windows 上生成 Word 报「拒绝访问」：整理属性顺序时，源文件还开着就被替换。改为关闭后再替换。
 - Windows 上克隆后 `npm run check` 报生成文件过期：新增 `.gitattributes`，检出统一用 LF。
