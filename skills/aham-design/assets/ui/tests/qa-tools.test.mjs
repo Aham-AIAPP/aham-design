@@ -8,6 +8,8 @@ import {judge, compareRuns} from '../qa/eval/score.mjs';
 import {datasets, digest} from '../qa/eval/fixtures.mjs';
 import {checkData, checkStates, FLOWS} from '../qa/eval/checks.mjs';
 import {device} from '../qa/stress.mjs';
+import {DIMENSIONS, LIMITS, median, sheet, summarize} from '../qa/eval/blind.mjs';
+import {judgeScene} from '../qa/eval/usertest.mjs';
 import {arrivals, ACTIONS, riskOf, gapOf, byUrgency} from '../examples/variants-model.mjs';
 import {makeProjects, stressProjects} from '../examples/list-model.mjs';
 
@@ -109,6 +111,57 @@ test('touch depends on the device, not on the width', () => {
   assert.equal(device('pad-1280').touch, true);
   assert.equal(device('pc-390').touch, false);
   assert.throws(() => device('1280'));
+});
+
+// 两组：第 1 组甲是旧版，第 2 组甲是新版。
+const KEY = {pack: 'p', limits: LIMITS, excluded: [], pairs: [{no: '1', id: 'supplier-list', 甲: 'before', 乙: 'after'}, {no: '2', id: 'stock-table', 甲: 'after', 乙: 'before'}]};
+const review = (reviewer, role, before, after, extra = {}) => {
+  const all = n => Object.fromEntries(DIMENSIONS.map(d => [d.id, n]));
+  return {pack: 'p', reviewer, role, author: false, scores: {1: {甲: all(before), 乙: all(after)}, 2: {甲: all(after), 乙: all(before)}}, prefer: {1: '乙', 2: '甲'}, reasons: {}, ...extra};
+};
+const panel = (before, after) => [review('a', '产品', before, after), review('b', '设计', before, after), review('c', '业务', before, after)];
+
+test('blind review: scores are mapped back to versions and held to the frozen limits', () => {
+  assert.equal(DIMENSIONS.reduce((n, d) => n + d.weight, 0), 100);
+  assert.deepEqual([median([1, 5, 3]), median([4, 2])], [3, 3]);
+  const good = summarize(KEY, panel(3, 4));
+  assert.deepEqual([good.before.total, good.after.total, good.gain, good.accepted], [60, 80, 20, true]);
+  assert.deepEqual(good.tasks[1].prefer, {before: 0, after: 3, same: 0});
+  assert.equal(summarize(KEY, panel(4, 3)).accepted, false, 'worse');
+  assert.equal(summarize(KEY, panel(4, 4)).accepted, false, 'no gain');
+  const high = summarize(KEY, panel(5, 5));
+  assert.deepEqual([high.accepted, high.reasons.length, high.confirm.length], [false, 0, 1], 'a 90-point old version needs a person to confirm');
+  const weak = panel(3, 5);
+  for (const r of weak) { r.scores[1].乙.brand = 2; r.scores[2].甲.brand = 2; }
+  assert.equal(summarize(KEY, weak).accepted, false, 'a high total does not cover one weak dimension');
+});
+
+test('blind review: incomplete or biased panels are not used', () => {
+  const bad = (reviews, why) => { const r = summarize(KEY, reviews); assert.equal(r.valid, false, why); assert.ok(r.reasons.length, why); };
+  const [a, b, c] = panel(3, 4);
+  bad([a, b], 'no one from the business side');
+  bad([a, b, {...c, author: true}], 'the author stands in for a role');
+  bad([a, b, {...c, reviewer: 'a'}], 'the same reviewer twice');
+  bad([a, b, {...c, pack: 'other'}], 'scores from another pack');
+  bad([a, b, {...c, scores: {1: c.scores[1]}}], 'a missing pair');
+  bad([a, b, edit(c, r => { r.scores[1].甲.type = 6; })], 'a score out of range');
+});
+
+test('blind review sheet does not reveal the versions', () => {
+  const html = sheet({...KEY, spec: {before: 'old-commit', after: 'new-commit'}}, tasks);
+  assert.doesNotMatch(html, /before|after|commit|supplier-list|旧版|新版/);
+});
+
+test('user test: at least five people, crossed order, no time saved on a failed old run', () => {
+  const one = (i, old = {}, now = {}) => ({id: `P${i}`, role: '采购员', first: i % 2 ? 'before' : 'after', before: {done: true, hints: 0, seconds: 90, misclicks: 1, critical: 0, ...old}, after: {done: true, hints: 0, seconds: 60, misclicks: 0, critical: 0, nextStep: true, ...now}});
+  const scene = (...list) => judgeScene({scene: 's', participants: list}), five = [1, 2, 3, 4, 5].map(i => one(i));
+  assert.equal(scene(...five).accepted, true);
+  assert.equal(scene(...five.slice(1)).valid, false, 'four people');
+  assert.equal(scene(...five.map(p => ({...p, first: 'before'}))).valid, false, 'everyone starts with the old version');
+  assert.equal(scene(...five.slice(1), one(1, {}, {critical: 1})).accepted, false, 'one critical mistake');
+  assert.equal(scene(...five.slice(2), one(1, {}, {hints: 1}), one(2, {}, {done: false})).accepted, false, 'three of five on their own');
+  assert.equal(scene(...five.map(p => ({...p, after: {...p.after, seconds: 120}}))).accepted, false, 'slower');
+  assert.equal(scene(...five.slice(1), one(1, {done: false, seconds: 600})).seconds.people, 4);
 });
 
 test('stress data covers the cases of rules/9-验收.md 9.8', () => {

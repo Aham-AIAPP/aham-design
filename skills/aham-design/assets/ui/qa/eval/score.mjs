@@ -74,7 +74,7 @@ export function compareRuns(before, after) {
 // 检查一个任务的成品，返回 {delivered, problems}。
 async function inspect(browser, base, dir, task, wait) {
   if (!await exists(join(dir, task.id, 'index.html'))) return {delivered: false, problems: ['没有成品']};
-  const problems = [], sets = datasets(task), body = JSON.stringify(sets);
+  const problems = [], sets = datasets(task);
   // 打开页面，运行 test；test 返回的问题前面加上打开时的条件。
   async function visit(d, query, test) {
     const context = await browser.newContext(contextOf(d)), where = `${Object.entries(query).map(([k, v]) => `${k}=${v}`).join(' ')}，${d.name}`;
@@ -82,9 +82,7 @@ async function inspect(browser, base, dir, task, wait) {
     page.on('pageerror', e => found.push(`脚本报错 ${e.message}`));
     page.on('request', r => { if (/^https?:/.test(r.url()) && new URL(r.url()).origin !== base) found.push(`请求了外部地址 ${new URL(r.url()).origin}`); });
     try {
-      await page.clock.setFixedTime(new Date(`${TODAY}T09:00:00+08:00`));
-      // 数据由评分程序提供，成品目录里的 data.json 改过也不影响。
-      await page.route('**/data.json', route => route.fulfill({contentType: 'application/json', body}));
+      await freeze(page, sets);
       await page.goto(`${base}/${task.id}/index.html?${new URLSearchParams(query)}`, {waitUntil: 'load'});
       found.push(...await test(page));
     } catch (e) { found.push(e.message.split('\n')[0]); }
@@ -125,19 +123,28 @@ async function inspect(browser, base, dir, task, wait) {
   return {delivered: true, problems};
 }
 
-// 检查一个成绩目录里的全部成品，四题同时进行。返回 {browser, results: Map(id → {delivered, problems})}。
-export async function inspectAll(dir, tasks, {port = 8773, wait = 2000} = {}) {
+// 起本地服务和 Chromium，运行 use(browser, base)，结束后都关掉。
+export async function session(dir, port, use) {
   const {chromium} = await import('@playwright/test').catch(() => createRequire(import.meta.url)('playwright'));
   const server = spawn(process.execPath, [fileURLToPath(new URL('../../scripts/serve.mjs', import.meta.url))], {env: {...process.env, PORT: String(port), AHAM_ROOT: dir}, stdio: 'pipe'});
   await new Promise((ok, fail) => { server.stdout.once('data', ok); server.once('exit', code => fail(new Error(`server ${code}`))); });
-  const results = new Map(), queue = [...tasks];
   let browser;
   try {
     browser = await chromium.launch();
-    await Promise.all(Array.from({length: 4}, async () => { for (let task; (task = queue.shift());) results.set(task.id, await inspect(browser, `http://127.0.0.1:${port}`, dir, task, wait)); }));
-    return {browser: `chromium ${browser.version()}`, results};
+    return await use(browser, `http://127.0.0.1:${port}`);
   } finally { await browser?.close(); server.kill(); }
 }
+// 每次打开成品都用同样的条件：日期固定，数据由评分程序提供。成品目录里的 data.json 改过也不影响。
+export async function freeze(page, sets) {
+  await page.clock.setFixedTime(new Date(`${TODAY}T09:00:00+08:00`));
+  await page.route('**/data.json', route => route.fulfill({contentType: 'application/json', body: JSON.stringify(sets)}));
+}
+// 检查一个成绩目录里的全部成品，四题同时进行。返回 {browser, results: Map(id → {delivered, problems})}。
+export const inspectAll = (dir, tasks, {port = 8773, wait = 2000} = {}) => session(dir, port, async (browser, base) => {
+  const results = new Map(), queue = [...tasks];
+  await Promise.all(Array.from({length: 4}, async () => { for (let task; (task = queue.shift());) results.set(task.id, await inspect(browser, base, dir, task, wait)); }));
+  return {browser: `chromium ${browser.version()}`, results};
+});
 
 export const taskSet = () => read(new URL('tasks.json', import.meta.url));
 

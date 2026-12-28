@@ -19,7 +19,7 @@ import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 
-const SAMPLES = ['examples/list.html', 'examples/variants.html?v=a', 'examples/variants.html?v=b', 'examples/variants.html?v=c'];
+const SAMPLES = ['examples/list.html', 'examples/variants.html?v=a', 'examples/variants.html?v=b', 'examples/variants.html?v=c', 'examples/settings.html', 'examples/form.html', 'examples/controls.html'];
 
 // 触屏的点击区域，宽和高都要达到。0.1 是浏览器换算小数像素的误差。
 export const TOUCH = 44;
@@ -86,7 +86,7 @@ async function main() {
   if (out) await mkdir(out, {recursive: true});
   const browser = await playwright[opt.browser].launch();
   try {
-    for (const d of devices) {
+    await Promise.all(devices.map(async d => {
       const context = await browser.newContext(contextOf(d));
       for (const path of list(opt.pages)) for (const data of list(opt.data)) {
         const url = new URL(path, `${base}/`);
@@ -103,7 +103,8 @@ async function main() {
         await page.close();
       }
       await context.close();
-    }
+    }));
+    report.sort((a, b) => a.page.localeCompare(b.page));
   } finally {
     await browser.close();
     server?.kill();

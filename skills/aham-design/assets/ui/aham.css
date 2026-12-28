@@ -1836,6 +1836,7 @@
 .aham-workbench .wb-tabs{gap:var(--wb-s3)}
 .aham-workbench .wb-chip{flex:none;height:var(--wb-touch)}
 .aham-workbench .wb-icon-btn{min-width:var(--wb-touch)}
+.aham-workbench .wb-switch{min-width:var(--wb-touch);min-height:var(--wb-touch);justify-content:flex-end}
 .aham-workbench :is(.wb-icon-btn,.wb-btn.sm,.wb-chip>button)::after{inset:0}
 .aham-workbench .wb-table{min-width:calc(var(--wb-table-min) + var(--wb-s8))}
 .aham-workbench .wb-pager{flex-wrap:wrap;padding-block:var(--wb-s2)}
@@ -1901,6 +1902,7 @@
 .aham-workbench :is(input,select,textarea){font-size:var(--wb-touch-input)}
 .aham-workbench .wb-seg.sm{height:auto}
 .aham-workbench .wb-chip{height:var(--wb-touch)}
+.aham-workbench .wb-switch{min-width:var(--wb-touch);min-height:var(--wb-touch);justify-content:flex-end}
 .aham-workbench :is(.wb-icon-btn,.wb-btn.sm,.wb-chip>button)::after{inset:0}
 .aham-workbench .wb-list,.aham-workbench .wb-list[data-list-density]{--wb-row:var(--wb-touch)}
 .aham-workbench .wb-check-hit{min-height:var(--wb-touch)}
