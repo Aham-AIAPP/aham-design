@@ -33,6 +33,7 @@
     "check": "node scripts/build.mjs --check && node scripts/lint.mjs && node scripts/contracts.mjs && node scripts/theme.mjs --check && node --test",
     "test:browser": "node qa/run-browser.mjs",
     "stress": "node qa/stress.mjs",
+    "test:eval": "node qa/eval/selftest.mjs",
     "shots": "node qa/screenshots.mjs",
     "lab": "node scripts/serve.mjs"
   },

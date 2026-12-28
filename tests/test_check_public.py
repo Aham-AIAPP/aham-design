@@ -48,7 +48,7 @@ class CheckPublicTests(unittest.TestCase):
         # git 默认把中文路径转义成带引号的形式，按那个名字读不到文件，检查会静默跳过。
         with tempfile.TemporaryDirectory() as tmp:
             subprocess.run(["git", "init", "-q", tmp], check=True)
-            (Path(tmp) / "部署说明.md").write_text("中文文件名里的内容\n", encoding="utf-8")
+            (Path(tmp) / "部署说明.md").write_bytes("中文文件名里的内容\n".encode())
             subprocess.run(["git", "-C", tmp, "add", "部署说明.md"], check=True)
             with mock.patch.object(check_public, "ROOT", Path(tmp)):
                 files = dict(check_public.tracked_files(staged=False))
