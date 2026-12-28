@@ -203,7 +203,12 @@ def normalize_docx_property_order(path: Path) -> int:
             with ZipFile(temp_path, "w", compression=ZIP_DEFLATED) as target:
                 for info in source.infolist():
                     target.writestr(info, replacements.get(info.filename, source.read(info.filename)))
-            temp_path.replace(path)
-        finally:
+        except BaseException:
             temp_path.unlink(missing_ok=True)
+            raise
+    # Windows 不能替换还开着的文件，所以等源文件关闭后再替换。
+    try:
+        temp_path.replace(path)
+    finally:
+        temp_path.unlink(missing_ok=True)
     return changed_containers

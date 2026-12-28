@@ -5,7 +5,8 @@
 // 这个容差只按像素个数算，不按色差算：改一个灰阶或描边色会改动成百上千个像素，几个像素的抗锯齿抖动不会。
 // 只用 Node 自带的 zlib 解码 PNG，支持 Chromium 截图用的 8 位 RGB、RGBA，不支持隔行扫描。
 import {readFileSync, readdirSync, statSync} from 'node:fs';
-import {join, relative} from 'node:path';
+import {join, relative, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {inflateSync} from 'node:zlib';
 import {parseArgs} from 'node:util';
 
@@ -72,7 +73,7 @@ const pngs = dir => {
   return found;
 };
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const {values, positionals: [dirA, dirB]} = parseArgs({allowPositionals: true, options: {'max-pixels': {type: 'string', default: '0'}}});
   const maxPixels = Number(values['max-pixels']);
   if (!dirA || !dirB || !Number.isInteger(maxPixels) || maxPixels < 0) { console.error('用法：node qa/compare-shots.mjs [--max-pixels N] 目录A 目录B'); process.exit(2); }

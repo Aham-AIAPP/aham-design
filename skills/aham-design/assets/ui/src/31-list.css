@@ -89,9 +89,9 @@
  .aham-workbench .wb-filter-chips {flex-wrap:nowrap;overflow-x:auto}
  .aham-workbench .wb-chip-remove {width:var(--wb-touch)}
  .aham-workbench .wb-list,.aham-workbench .wb-list[data-list-density] {--wb-row:var(--wb-touch)}
- .aham-workbench .wb-check-hit {min-height:calc(var(--wb-touch) - 1px)}
+ .aham-workbench .wb-check-hit {min-height:var(--wb-touch)}
  .aham-workbench .wb-list-rows,.aham-workbench .wb-list[data-list-density] .wb-list-rows {--wb-list-row:var(--wb-touch);--wb-check-col:var(--wb-touch)}
- .aham-workbench .wb-list-rows td button {min-height:calc(var(--wb-touch) - 1px)}
+ .aham-workbench .wb-list-rows td button {min-height:var(--wb-touch)}
  /* data-mobile=stack (rules/4-页面.md 4.3): each row becomes two lines, name then 在等谁, avatar on the right; other cells hide. */
  .aham-workbench .wb-list-rows[data-mobile=stack],.aham-workbench .wb-list-rows[data-mobile=stack] tbody {display:block;width:100%;min-width:0}
  .aham-workbench .wb-list-rows[data-mobile=stack] colgroup {display:none}
@@ -105,9 +105,9 @@
 }
 @media (pointer:coarse) {
  .aham-workbench .wb-list,.aham-workbench .wb-list[data-list-density] {--wb-row:var(--wb-touch)}
- .aham-workbench .wb-check-hit {min-height:calc(var(--wb-touch) - 1px)}
+ .aham-workbench .wb-check-hit {min-height:var(--wb-touch)}
  .aham-workbench .wb-list-rows,.aham-workbench .wb-list[data-list-density] .wb-list-rows {--wb-list-row:var(--wb-touch);--wb-check-col:var(--wb-touch)}
- .aham-workbench .wb-list-rows td button {min-height:calc(var(--wb-touch) - 1px)}
+ .aham-workbench .wb-list-rows td button {min-height:var(--wb-touch)}
  .aham-workbench .wb-chip-remove {width:var(--wb-touch)}
 }
 @media (prefers-contrast: more) {

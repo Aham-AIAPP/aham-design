@@ -1,6 +1,6 @@
 # Aham Design · 界面部分
 
-本目录是 Aham Design 的界面部分，给电脑浏览器里的业务管理系统用。它包括设计理念、规则、样式、脚本、组件契约和示例页。当前版本 1.2.0。
+本目录是 Aham Design 的界面部分，给电脑浏览器里的业务管理系统用。它包括设计理念、规则、样式、脚本、组件契约和示例页。当前版本 1.3.0。
 
 总体标准是：界面退到业务对象后面，让人看清现在的状态和下一步，再用最少的操作做完。16 条原则和冲突时的取舍次序见 [设计理念.md](设计理念.md)，先读这一篇。
 
@@ -27,7 +27,7 @@
 | [examples/](examples/) | 示例页，数据全部虚构；侧栏写在 `_rail.html`，构建时复制进各页 |
 | [assets/icons/](assets/icons/) | Lucide 图标（ISC 许可） |
 | [docs/react.md](docs/react.md) | React 里的接入写法 |
-| [scripts/](scripts/)、[tests/](tests/)、[qa/](qa/) | 构建、检查、测试和截图脚本 |
+| [scripts/](scripts/)、[tests/](tests/)、[qa/](qa/) | 构建、检查、测试和截图脚本；`qa/stress.mjs` 是挤压测试，`qa/variant-bar.mjs` 是方案切换条，[qa/eval/](qa/eval/README.md) 是 10 道评测题 |
 
 ## 示例页
 
@@ -40,6 +40,7 @@
 | [记录详情页](examples/record.html) | 属性栏、折叠的动态、带附件的评论、AI 摘要 |
 | [对外填报页](examples/form.html) | 单栏居中、分段进度、附件跟随问题 |
 | [设置页](examples/settings.html) | 分区设置、立即生效、危险操作 |
+| [三方案对比](examples/variants.html) | 同一任务的分组列表、时间轴和逐条处理，底部切换方案和数据，附取舍说明 |
 | [控件总览](examples/controls.html) | 按钮、输入框、选择控件、状态、标签、提示条、阶段条、时间线 |
 
 ## 检查
@@ -49,4 +50,4 @@ npm run build   # 由 tokens.json、src/、js/ 生成 aham.css 和 aham.js
 npm run check   # 构建核对、lint、契约、主题生成和 node 测试
 ```
 
-浏览器回归和截图（`npm run test:browser`、`npm run shots`）要用 Playwright 和 Chromium，本机没有时跳过。
+浏览器回归、截图和挤压测试（`npm run test:browser`、`npm run shots`、`npm run stress`）要用 Playwright 和 Chromium，本机没有时跳过。

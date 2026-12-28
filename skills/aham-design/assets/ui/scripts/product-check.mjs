@@ -47,7 +47,7 @@ function walk(dir, exts) {
   if (!existsSync(dir)) return [];
   return readdirSync(dir).flatMap(name => {
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) return /(^|\/)(vendor|node_modules)$/.test(path) ? [] : walk(path, exts);
+    if (statSync(path).isDirectory()) return ['vendor', 'node_modules'].includes(name) ? [] : walk(path, exts);
     return exts.some(e => name.endsWith(e)) ? [path] : [];
   });
 }

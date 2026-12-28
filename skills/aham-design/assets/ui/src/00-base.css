@@ -30,11 +30,13 @@
  .aham-workbench :is(button,.wb-btn),.aham-workbench :is(input:not([type=checkbox],[type=radio]),select) {min-height:var(--wb-touch)}
  .aham-workbench :is(input,select,textarea) {font-size:var(--wb-touch-input)}
  .aham-workbench {--wb-check-col:var(--wb-touch)}
+ .aham-workbench .wb-choice {min-height:var(--wb-touch)}
  .aham-workbench .wb-composer-hint {display:none}
 }
 @media (pointer:coarse) {
  .aham-workbench :is(button,.wb-btn),.aham-workbench :is(input:not([type=checkbox],[type=radio]),select) {min-height:var(--wb-touch);min-width:var(--wb-touch)}
  .aham-workbench {--wb-check-col:var(--wb-touch)}
+ .aham-workbench .wb-choice {min-height:var(--wb-touch)}
  .aham-workbench :is(input,select,textarea) {font-size:var(--wb-touch-input)}
 }
 @media (prefers-contrast: more) {

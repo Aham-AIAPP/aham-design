@@ -59,6 +59,25 @@ jobs:
         working-directory: ${{ env.UI_DIR }}
         run: npm run check
 
+  # Windows 上的同一套测试：路径分隔符、换行、文件占用和系统编码的问题只在这里出现
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 安装 Python 依赖
+        run: pip install python-docx lxml
+      - name: 插件测试和仓库脚本测试
+        run: python -m unittest discover -s tests -v
+      - name: 界面检查
+        working-directory: ${{ env.UI_DIR }}
+        run: npm run check
+
   # 界面浏览器回归：qa/run-browser.mjs 在 Chromium 和 WebKit 里各跑一遍
   # Playwright 1.56.1 不支持 ubuntu 26.04，ubuntu-latest 换到 26.04 后装不上浏览器，这里固定 24.04
   ui-browser:
@@ -83,6 +102,14 @@ jobs:
       - name: 浏览器回归
         working-directory: ${{ env.UI_DIR }}
         run: npm run test:browser
+      - name: 评分程序自测
+        working-directory: ${{ env.UI_DIR }}
+        run: npm run test:eval
+      - name: 挤压测试
+        working-directory: ${{ env.UI_DIR }}
+        run: |
+          npm run stress -- --out qa-results/stress
+          npm run stress -- --browser webkit
       - uses: actions/upload-artifact@v4
         if: always()
         with:

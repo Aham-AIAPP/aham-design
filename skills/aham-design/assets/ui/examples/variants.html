@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aham Design · 三方案对比</title><link rel="stylesheet" href="../aham.css"><style>body{margin:0}
+/* Variant sample only (va-* list, vt-* timeline, vq-* one at a time). Every value is a --wb-* variable. */
+/* The strip under the content keeps the variant bar off the pager and the last row. */
+#stage{flex:1;min-height:0;display:grid;padding-block-end:calc(var(--wb-s7) + var(--wb-s4))}
+.va-table{min-width:1040px}
+.va-c0{width:var(--wb-check-col)}.va-c1{width:84px}.va-c3{width:112px}.va-c4{width:136px}.va-c5{width:96px}.va-c6{width:96px}.va-c7{width:128px}.va-c8{width:88px}
+.va-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.va-table .wb-cell-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.va-group{display:inline-flex;gap:var(--wb-s2)}
+.vt-legend{display:flex;gap:var(--wb-s5);padding:var(--wb-s2) var(--wb-s4);border-bottom:var(--wb-hairline) solid var(--wb-line);color:var(--wb-muted);font-size:var(--wb-text-xs)}
+.vt-legend span{display:inline-flex;align-items:center;gap:var(--wb-icon-gap)}
+.vt{--days:21;--item:240px;min-width:1000px}
+.vt-row{display:grid;grid-template-columns:var(--item) minmax(0,1fr);min-height:var(--wb-list-row);border-bottom:var(--wb-hairline) solid var(--wb-line-soft)}
+.aham-workbench .vt-item{position:sticky;inset-inline-start:0;z-index:2;display:grid;align-content:center;min-width:0;padding:0 var(--wb-s4);border:0;border-inline-end:var(--wb-hairline) solid var(--wb-line);background:var(--wb-bg);color:var(--wb-ink);font:inherit;text-align:start}
+.vt-item>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vt-item small{color:var(--wb-muted);font-size:var(--wb-text-xs);line-height:var(--wb-leading-xs)}
+.aham-workbench button.vt-item:hover,.vt-row[data-open] .vt-item,.vt-row[data-open]{background:var(--wb-hover)}
+.vt-track{position:relative;margin-inline-end:var(--wb-s4);background:linear-gradient(to right,transparent calc(500%/7),var(--wb-fill) 0) 0 0/calc(100%/3) 100%}
+.vt-head{position:sticky;top:0;z-index:3;min-height:var(--wb-row);background:var(--wb-bg);border-bottom-color:var(--wb-line);color:var(--wb-muted);font-size:var(--wb-text-xs)}
+.vt-head .vt-item{color:var(--wb-muted)}
+.vt-day{position:absolute;inset-block:0;inset-inline-start:calc(var(--d)*100%/var(--days));display:grid;place-items:center;width:calc(100%/var(--days));white-space:nowrap}
+.vt-day.is-today{color:var(--wb-blue);font-weight:600}
+.vt-track>i,.vt-track>.vt-label{position:absolute;top:50%;inset-inline-start:calc((var(--d) + .5)*100%/var(--days))}
+.vt-need{width:2px;height:20px;border-radius:1px;background:var(--wb-ink);translate:-50% -50%}
+.vt-promise{width:10px;height:10px;border-radius:50%;background:var(--wb-bg);box-shadow:inset 0 0 0 2px var(--wb-muted);translate:-50% -50%}
+.vt-bar{width:calc(var(--n)*100%/var(--days));height:6px;translate:0 -50%;background:var(--wb-line)}
+.vt-row[data-risk=late] .vt-bar{background:color-mix(in srgb,var(--wb-danger) 32%,transparent)}
+.vt-row[data-risk=late] .vt-promise{background:var(--wb-danger);box-shadow:none}
+.vt-label{padding-inline-start:var(--wb-s3);translate:0 -50%;color:var(--wb-muted);font-size:var(--wb-text-xs);white-space:nowrap}
+.vt-track>.vt-label.is-start{inset-inline:auto calc(100% - (var(--d) + .5)*100%/var(--days));padding:0 var(--wb-s3) 0 0}
+.vt-row[data-risk=late] .vt-label{color:var(--wb-danger);font-weight:500}
+.vt-row[data-risk=silent] .vt-label{color:var(--wb-warning);font-weight:500}
+.vt-legend :is(.vt-need,.vt-promise){translate:none;height:12px}.vt-legend .vt-promise{height:10px}
+.vt-key{width:20px;height:6px;background:color-mix(in srgb,var(--wb-danger) 32%,transparent)}
+.vt-detail{display:flex;align-items:center;justify-content:space-between;gap:var(--wb-s4);padding:var(--wb-s3) var(--wb-s4);background:var(--wb-bg);border-bottom:var(--wb-hairline) solid var(--wb-line)}
+.vt-detail p{min-width:0;overflow-wrap:anywhere}
+.vt-detail div{display:flex;flex:none;gap:var(--wb-s2)}
+.vq{display:grid;grid-template-columns:var(--wb-panel-props) minmax(0,1fr);min-height:0}
+.vq-list{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;min-height:0;overflow:auto;padding:var(--wb-s2);border-inline-end:var(--wb-hairline) solid var(--wb-line)}
+.aham-workbench .vq-list button{display:flex;align-items:center;gap:var(--wb-s3);min-height:var(--wb-row);padding:0 var(--wb-s2);border:0;border-radius:var(--wb-control-radius);background:transparent;color:inherit;font:inherit;text-align:start}
+.aham-workbench .vq-list button:hover{background:var(--wb-hover)}
+.aham-workbench .vq-list button[aria-current]{background:var(--wb-selected);font-weight:500}
+.vq-list span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vq-list small{flex:none;font-size:var(--wb-text-xs);font-weight:400;color:var(--wb-warning)}
+.vq-list small[data-risk=late]{color:var(--wb-danger)}
+.vq-list [aria-current] small[data-risk]{color:var(--wb-ink)}
+.vq-main{min-width:0;overflow:auto;padding:var(--wb-s6) var(--wb-page-gutter)}
+.vq-main>*{max-width:var(--wb-body-width);margin-inline:auto}
+.vq-step{display:flex;align-items:center;justify-content:space-between;color:var(--wb-muted);font-size:var(--wb-text-xs)}
+.vq-move{display:flex}
+.vq-main h1{margin-block:var(--wb-s4) var(--wb-s1);font-size:var(--wb-title);font-weight:600;line-height:1.4;overflow-wrap:anywhere;outline:0}
+.vq-sub{color:var(--wb-muted);overflow-wrap:anywhere}
+.vq-facts{display:grid;grid-template-columns:repeat(3,auto);gap:var(--wb-s4);margin-block:var(--wb-s6) var(--wb-s4);padding-block:var(--wb-s4);border-block:var(--wb-hairline) solid var(--wb-line)}
+.vq-facts dt{color:var(--wb-muted);font-size:var(--wb-text-xs)}
+.vq-facts dd{margin:var(--wb-s1) 0 0;font-size:var(--wb-total);font-weight:600;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vq-facts .is-late dd{color:var(--wb-danger)}
+.vq-effect{overflow-wrap:anywhere}
+.vq-actions{display:grid;margin-block-start:var(--wb-s5);border:var(--wb-hairline) solid var(--wb-line);border-radius:var(--wb-radius);overflow:hidden}
+.aham-workbench .vq-actions button{display:flex;align-items:center;gap:var(--wb-s3);padding:var(--wb-s3) var(--wb-s4);border:0;background:transparent;color:inherit;font:inherit;text-align:start}
+.aham-workbench .vq-actions button+button{border-top:var(--wb-hairline) solid var(--wb-line)}
+.aham-workbench .vq-actions button:not(:disabled):hover{background:var(--wb-hover)}
+.aham-workbench .vq-actions button:focus-visible{outline-offset:-2px}
+.aham-workbench .vq-actions button:disabled{color:var(--wb-muted);opacity:1}
+.vq-actions button:disabled .wb-kbd{visibility:hidden}
+.vq-actions span{display:grid}
+.vq-actions b{font-weight:500}
+.vq-actions small{color:var(--wb-muted);font-size:var(--wb-text-xs)}
+@media (max-width:1024px){.vq{grid-template-columns:200px minmax(0,1fr)}.vq-main{padding-inline:var(--wb-s4)}}
+@media (pointer:coarse){.aham-workbench .vq-list button{min-height:var(--wb-touch)}}
+@media (max-width:640px){
+ .va-table{min-width:0}
+ .aham-workbench .va-table[data-mobile=stack] td.wb-check{display:none!important}
+ .vt{--item:128px;min-width:880px}
+ .vt-item{padding-inline:var(--wb-s3)}
+ .vt-detail{position:sticky;inset-inline-start:0;flex-direction:column;align-items:flex-start;width:100vw}
+ .vt-detail div{flex-wrap:wrap}
+ .vq{display:block}
+ .vq-list{display:none}
+ .vq-main{padding-block-start:var(--wb-s3)}
+ #stage{padding-block-end:128px}
+}</style></head>
+<body>
+<!-- Variant comparison (rules/9-验收.md 9.6, 9.8): one task in three structures, switched with the bar at the bottom.
+     ?v=a|b|c picks the structure, ?data=normal|stress|empty the data. Data is fictional. -->
+<div class="aham-workbench" data-theme="light" aria-label="三方案对比示例">
+  <!-- @rail current="i" — generated from examples/_rail.html by scripts/build.mjs -->
+  <nav class="wb-rail" id="wb-nav" aria-label="工作空间导航">
+    <div class="wb-rail-head"><span class="wb-brand" aria-hidden="true">A</span><span class="wb-brand-name">业务工作空间</span></div>
+    <div class="wb-nav-group"><a class="wb-nav-item" href="home.html" data-go="h"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-home"/></svg><span>首页</span></a><a class="wb-nav-item" href="worklist.html" data-go="i" aria-current="page"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-success"/></svg><span>待办</span><span class="wb-nav-count" aria-label="7 项待办">7</span></a></div>
+    <div class="wb-nav-group" role="group" aria-labelledby="nav-biz"><span class="wb-nav-heading" id="nav-biz">业务</span><a class="wb-nav-item" href="list.html" data-go="p"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-users"/></svg><span>项目</span></a><button type="button" class="wb-nav-item" data-action="no-sample" data-go="t"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-folder"/></svg><span>任务</span></button><a class="wb-nav-item" href="document.html" data-go="e"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-file"/></svg><span>费用申请</span></a><button type="button" class="wb-nav-item" data-action="no-sample" data-go="u"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-copy"/></svg><span>采购申请</span></button></div>
+    <div class="wb-nav-group" role="group" aria-labelledby="nav-fde"><span class="wb-nav-heading" id="nav-fde">实施</span><a class="wb-nav-item" href="scenes.html" data-go="n"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-star"/></svg><span>场景</span></a></div>
+    <div class="wb-nav-foot"><a class="wb-nav-item" href="settings.html" data-go="s"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-settings"/></svg><span>设置</span></a><button type="button" class="wb-nav-item wb-nav-user" data-action="account" aria-haspopup="menu" aria-expanded="false" aria-label="账户：林悦" data-tooltip="账户"><span class="wb-avatar-xs" data-cat="4" aria-hidden="true">林</span><span>林悦</span><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-chevron-down"/></svg></button></div>
+  </nav>
+  <!-- /@rail -->
+  <div class="wb-main">
+    <header class="wb-header">
+      <div class="wb-header-row">
+        <div class="wb-header-lead"><button type="button" class="wb-icon-btn" data-action="nav" aria-controls="wb-nav" aria-expanded="false" aria-label="展开侧栏" data-tooltip="展开 / 收起侧栏" data-keys="mod+b"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-menu"/></svg></button><nav class="wb-crumbs" aria-label="当前位置"><span>待办</span><span>/</span><span aria-current="page">到货跟进</span></nav></div>
+        <div class="wb-header-trail"><button type="button" class="wb-icon-btn" data-action="theme" aria-label="切换到深色" data-tooltip="切换到深色"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-moon"/></svg></button></div>
+      </div>
+      <div class="wb-header-row">
+        <div class="wb-header-lead" data-when="idle"><span class="wb-count" id="count"></span></div>
+        <div class="wb-header-lead" data-when="bulk" hidden><span class="wb-bulk-count" id="bulk-count"></span><button type="button" class="wb-btn sm ghost" data-action="clear-selection">清除选择</button></div>
+        <div class="wb-header-trail" data-when="bulk" hidden><button type="button" class="wb-btn sm" data-action="bulk">处理选中的到货</button></div>
+      </div>
+    </header>
+    <main id="stage"></main>
+  </div>
+</div>
+<script type="module" src="./variants.mjs"></script>
+</body></html>

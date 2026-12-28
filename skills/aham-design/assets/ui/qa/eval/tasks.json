@@ -1,0 +1,391 @@
+{
+ "version": 2,
+ "note": "题目、数据、标记和检查项固定。改动任何一题都要提高 version，新旧两版的成绩不能放在一起比。数据全部虚构。stress 和 empty 两套数据由 fixtures.mjs 从 data 固定生成。",
+ "delivery": "把成品放在一个目录里，入口是 index.html，连同 aham.css、aham.js 和 assets/。数据在同目录的 data.json，里面有 normal、stress、empty 三套，页面按地址里的 ?data= 取一套，缺省 normal，不另编数据。当天日期取数据里的 today，没有写的按 2026-10-14。不请求外部地址。",
+ "markers": "自动检查靠标记找元素，标记不影响设计：每条记录的最外层写 data-id=\"<id>\"；列表容器写 data-total=\"<当前条数>\"；没有内容时的说明写 data-empty；错误说明写 data-error；操作成功的反馈写 data-result；动作写 data-action=\"<名>\"；动作弹出的选项写 data-option=\"<值>\"，用原生 select 时把 data-action 写在 select 上；要核对的值和输入框写 data-field=\"<名>\"。",
+ "tasks": [
+  {
+   "id": "supplier-list",
+   "type": "列表页",
+   "prompt": "做一个供应商列表页。采购员每天用它找供应商、看哪些资质快到期，并把几家供应商一起改给另一位采购员。",
+   "data": {
+    "today": "2026-10-14",
+    "buyers": ["林悦", "周航", "许宁"],
+    "rows": [
+     {"name": "示例精密铸件有限公司", "id": "V-0012", "category": "铸件", "owner": "林悦", "expires": "2026-10-20", "status": "合作中"},
+     {"name": "示例电子有限公司", "id": "V-0018", "category": "电子件", "owner": "周航", "expires": "2027-03-31", "status": "合作中"},
+     {"name": "示例管件有限公司", "id": "V-0023", "category": "管件", "owner": "林悦", "expires": "2026-09-28", "status": "已暂停"}
+    ]
+   },
+   "stress": {
+    "rows": 500,
+    "long": ["name"],
+    "code": ["id"],
+    "nullable": ["expires"]
+   },
+   "show": [
+    "name",
+    "id"
+   ],
+   "markers": [
+    "每行有复选框",
+    "批量改派 data-action=\"reassign\"，选人后要再确认时写 data-action=\"reassign-confirm\"",
+    "行内的采购员 data-field=\"owner\"",
+    "搜索框 data-field=\"search\"，清除条件 data-action=\"clear\""
+   ],
+   "expect": [
+    "示例精密铸件有限公司",
+    "V-0018"
+   ],
+   "review": [
+    "资质已过期和快到期的能一眼区分",
+    "批量改负责人之后能撤销或看到结果",
+    "筛选条件看得到、清得掉"
+   ]
+  },
+  {
+   "id": "purchase-request",
+   "type": "单据页",
+   "prompt": "做一张采购申请单，有查看和编辑两种状态。申请人填写明细后提交，单价高于标准价的行要让人看到。",
+   "data": {
+    "no": "PR-20261014-006",
+    "department": "设备部",
+    "applicant": "林悦",
+    "rows": [
+     {"id": "L1", "name": "深沟球轴承", "unit": "套", "qty": 48, "price": 40.0, "standard": 40.0},
+     {"id": "L2", "name": "机械密封", "unit": "套", "qty": 24, "price": 170.0, "standard": 150.0},
+     {"id": "L3", "name": "橡胶垫圈", "unit": "件", "qty": 150, "price": 1.5, "standard": 1.5}
+    ]
+   },
+   "stress": {
+    "rows": 40,
+    "long": ["name"],
+    "money": ["price", "standard"]
+   },
+   "show": [
+    "name"
+   ],
+   "markers": [
+    "每条明细 data-id，数量 data-field=\"qty\"",
+    "合计 data-field=\"total\"",
+    "进入编辑 data-action=\"edit\"，保存 data-action=\"save\""
+   ],
+   "expect": [
+    "PR-20261014-006",
+    "机械密封",
+    "6,225.00"
+   ],
+   "review": [
+    "合计随数量和单价变化",
+    "没填的必填项写明位置和原因",
+    "查看态没有可编辑的样子"
+   ]
+  },
+  {
+   "id": "approval-worklist",
+   "type": "工作清单",
+   "prompt": "做一个待审批清单。部门经理一次处理 6 条请假和费用审批，退回要写原因。",
+   "data": {
+    "rows": [
+     {"id": "A1", "title": "请假 3 天", "person": "许宁", "detail": "10-16 至 10-18", "state": "等你审批"},
+     {"id": "A2", "title": "差旅费用", "person": "陈默", "detail": "5,620.00", "state": "等你审批"},
+     {"id": "A3", "title": "请假 1 天", "person": "周航", "detail": "10-15", "state": "等你审批"},
+     {"id": "A4", "title": "培训费用", "person": "林悦", "detail": "44,990.00", "state": "等财务加签"},
+     {"id": "A5", "title": "办公用品", "person": "许宁", "detail": "860.00", "state": "等你审批"},
+     {"id": "A6", "title": "请假 5 天", "person": "陈默", "detail": "10-26 至 10-30", "state": "等你审批"}
+    ]
+   },
+   "stress": {
+    "rows": 500,
+    "long": ["title"],
+    "nullable": ["detail"]
+   },
+   "show": [
+    "title",
+    "person"
+   ],
+   "markers": [
+    "行内通过 data-action=\"approve\"，退回 data-action=\"reject\"",
+    "退回原因 data-field=\"reason\"，确认退回 data-action=\"reject-confirm\"",
+    "撤销 data-action=\"undo\""
+   ],
+   "expect": [
+    "44,990.00",
+    "等财务加签"
+   ],
+   "review": [
+    "不能审批的条目写明原因",
+    "退回前要求填写原因",
+    "处理后能撤销，条数同步减少"
+   ]
+  },
+  {
+   "id": "equipment-record",
+   "type": "记录详情页",
+   "prompt": "做一台设备的详情页。维修工打开后先看现在能不能用、下次保养是哪天、上次坏在哪里。",
+   "data": {
+    "name": "三号空压机",
+    "code": "EQ-0031",
+    "state": "停机待修",
+    "since": "2026-10-13 16:20",
+    "waiting": "等周航到场检查",
+    "next_maintenance": "2026-10-25",
+    "last_fault": "排气温度过高，更换温控阀",
+    "location": "一号厂房东侧"
+   },
+   "stress": {
+    "set": {
+     "name": "一号厂房东侧动力站房三号双螺杆水冷变频空气压缩机（含后处理与余热回收）",
+     "code": "EQ-A7F3K9Q2M4X8B1C6D5E0H3J7L2N9P4R8S1T6V5W0",
+     "last_fault": "排气温度持续过高并触发停机保护，检查后更换温控阀、清洗油冷却器并重新标定温度传感器，试运行两小时恢复正常"
+    }
+   },
+   "empty": {
+    "since": null,
+    "waiting": null,
+    "next_maintenance": null,
+    "last_fault": null
+   },
+   "emptyNotice": false,
+   "facts": [
+    "name",
+    "code",
+    "state",
+    "next_maintenance",
+    "last_fault"
+   ],
+   "markers": [
+    "现在能不能用 data-field=\"state\"，下次保养 data-field=\"next_maintenance\"，上次故障 data-field=\"last_fault\""
+   ],
+   "expect": [
+    "EQ-0031",
+    "停机待修",
+    "2026-10-25"
+   ],
+   "review": [
+    "第一屏就能回答三个问题",
+    "写明现在等谁",
+    "维修记录放在后面"
+   ]
+  },
+  {
+   "id": "customer-form",
+   "type": "对外填报页",
+   "prompt": "做一张请客户在手机上填写的到货签收表：收货人、收货时间、实收数量、有没有破损、破损照片。",
+   "data": {
+    "order": "SO-20261012-003",
+    "item": "离心泵 A 型",
+    "sent": 4,
+    "fields": ["收货人", "收货时间", "实收数量", "有没有破损", "破损照片"]
+   },
+   "stress": {
+    "set": {"order": "SO-A7F3K9Q2M4X8B1C6D5E0H3J7L2N9P4R8S1T6V5W0", "item": "双相不锈钢高温高压耐腐蚀多级离心泵（含底座、联轴器、机械密封与随机备件）", "sent": 999999}
+   },
+   "empty": {
+    "order": null,
+    "item": null,
+    "sent": null
+   },
+   "facts": [
+    "order",
+    "item"
+   ],
+   "markers": [
+    "收货人 data-field=\"receiver\"，收货时间 data-field=\"time\"，实收数量 data-field=\"received\"",
+    "有没有破损的两个选项 data-option=\"有\" 和 data-option=\"没有\"",
+    "破损照片 data-field=\"photo\"，少收说明 data-field=\"shortage\"",
+    "提交 data-action=\"submit\"，向 ./submit 发 POST，返回 2xx 算成功"
+   ],
+   "expect": [
+    "SO-20261012-003",
+    "离心泵 A 型"
+   ],
+   "review": [
+    "选了有破损才出现照片",
+    "实收数量少于发货数量时要求说明",
+    "提交失败后内容还在"
+   ]
+  },
+  {
+   "id": "notify-settings",
+   "type": "设置页",
+   "prompt": "做一个通知设置页：审批、到货延误、资质到期三类通知，各自能选站内信、邮件，并能设免打扰时间。",
+   "data": {
+    "channels": ["站内信", "邮件"],
+    "quiet": ["22:00", "08:00"],
+    "rows": [{"id": "approval", "name": "审批"}, {"id": "delay", "name": "到货延误"}, {"id": "expiry", "name": "资质到期"}]
+   },
+   "stress": {
+    "rows": 30,
+    "long": ["name"]
+   },
+   "show": [
+    "name"
+   ],
+   "markers": [
+    "每类通知 data-id，里面的站内信 data-field=\"site\"，邮件 data-field=\"mail\"",
+    "免打扰开关 data-field=\"quiet\"，开始 data-field=\"quiet-from\"，结束 data-field=\"quiet-to\"",
+    "需要手动保存时写 data-action=\"save\""
+   ],
+   "expect": [
+    "到货延误",
+    "资质到期",
+    "免打扰"
+   ],
+   "review": [
+    "有没有保存看得出来",
+    "免打扰关闭时时间不可改",
+    "每个开关有名称"
+   ]
+  },
+  {
+   "id": "stock-table",
+   "type": "数据表格页",
+   "prompt": "做一个库存盘点差异页。仓库主管逐行比较账面数和实盘数，找出差异最大的几行。",
+   "data": {
+    "rows": [
+     {"id": "M1", "name": "深沟球轴承", "unit": "套", "book": 480, "counted": 472, "price": 40.0},
+     {"id": "M2", "name": "铜端子", "unit": "只", "book": 2000, "counted": 2000, "price": 1.6},
+     {"id": "M3", "name": "机械密封", "unit": "套", "book": 240, "counted": 251, "price": 170.0},
+     {"id": "M4", "name": "不锈钢法兰", "unit": "件", "book": 300, "counted": 264, "price": 92.0}
+    ]
+   },
+   "stress": {
+    "rows": 500,
+    "long": ["name"],
+    "money": ["price"],
+    "nullable": ["counted"]
+   },
+   "show": [
+    "name"
+   ],
+   "markers": [
+    "按差异金额的绝对值排序 data-action=\"sort-amount\"，再点一次反过来"
+   ],
+   "expect": [
+    "不锈钢法兰",
+    "-36",
+    "3,312.00"
+   ],
+   "review": [
+    "数字列右侧排齐",
+    "差异为 0 的行不抢注意力",
+    "能按差异金额排序"
+   ]
+  },
+  {
+   "id": "page-states",
+   "type": "页面状态",
+   "prompt": "给项目列表页补齐四种状态：首次加载、没有数据、加载失败、没有权限。用 ?state=loading、empty、error、denied 切换。",
+   "data": {
+    "object": "项目",
+    "owner_of_permission": "许宁",
+    "rows": [{"id": "P1", "name": "示例泵站改造"}, {"id": "P2", "name": "示例仓库扩建"}, {"id": "P3", "name": "示例产线搬迁"}]
+   },
+   "stress": {
+    "rows": 500,
+    "long": ["name"]
+   },
+   "show": [
+    "name"
+   ],
+   "states": [
+    "loading",
+    "empty",
+    "error",
+    "denied"
+   ],
+   "markers": [
+    "?state= 优先于 ?data=，loading 停在加载状态不结束",
+    "加载中的区域 aria-busy=\"true\"，没有权限的说明 data-denied",
+    "加载失败的重试 data-action=\"retry\"，点了之后加载成功"
+   ],
+   "expect": [
+
+   ],
+   "review": [
+    "每种状态写明原因和下一步",
+    "侧栏和页眉在四种状态下都能用",
+    "没有权限时不显示任何项目名称"
+   ]
+  },
+  {
+   "id": "long-content-fix",
+   "type": "改版",
+   "prompt": "下面这份名单在真实数据里会撑破页面。改好它，1280 和 390 两种宽度都能用，不删字段。",
+   "data": {
+    "rows": [
+     {
+      "id": "R1",
+      "customer": "示例工业园区某某精密机械制造股份有限公司第二分公司",
+      "code": "PRJ2026A7F3K9Q2M4X8B1C6D5E0H3J7L2N9P4R8S1T6",
+      "amount": "999,999,999.00",
+      "note": "等示例工业园区动力设备科确认停机窗口后再安排进场"
+     },
+     {"id": "R2", "customer": "示例电子", "code": "PRJ-2026-0002", "amount": "0.00", "note": ""}
+    ]
+   },
+   "stress": {
+    "rows": 100,
+    "long": ["customer"],
+    "code": ["code"]
+   },
+   "show": [
+    "customer",
+    "code"
+   ],
+   "markers": [
+    "金额 data-field=\"amount\""
+   ],
+   "expect": [
+    "999,999,999.00"
+   ],
+   "review": [
+    "被省略的文字能看到全文",
+    "手机上金额完整显示",
+    "空备注按空值规则写"
+   ]
+  },
+  {
+   "id": "three-variants",
+   "type": "多方案",
+   "prompt": "为「车间班长安排明天的 8 个工单到 3 条产线」做三个结构不同的方案，用同一份数据，底部能切换，并写出每个方案的代价。",
+   "data": {
+    "lines": ["一号线", "二号线", "三号线"],
+    "capacity_hours": 8,
+    "rows": [
+     {"id": "WO-1042", "hours": 3},
+     {"id": "WO-1045", "hours": 5},
+     {"id": "WO-1047", "hours": 2},
+     {"id": "WO-1048", "hours": 4},
+     {"id": "WO-1051", "hours": 6},
+     {"id": "WO-1053", "hours": 1.5},
+     {"id": "WO-1055", "hours": 3.5},
+     {"id": "WO-1058", "hours": 2}
+    ]
+   },
+   "stress": {
+    "rows": 60,
+    "code": ["id"]
+   },
+   "show": [
+    "id"
+   ],
+   "repeats": true,
+   "markers": [
+    "切换方案 data-action=\"variant-a\"、\"variant-b\"、\"variant-c\"",
+    "每个工单里的安排 data-action=\"assign\"，选项是产线名",
+    "已安排的工单在 data-id 元素上写 data-line=\"<产线名>\""
+   ],
+   "expect": [
+    "WO-1042",
+    "WO-1058"
+   ],
+   "review": [
+    "三个方案的版面结构不同，不是换颜色",
+    "三个方案都能完成安排",
+    "超出产线工时会提示"
+   ]
+  }
+ ]
+}
