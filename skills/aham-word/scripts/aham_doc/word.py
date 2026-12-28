@@ -30,6 +30,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT, WD_TA
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
+from docx.text.run import Run
 
 from .brand import current_brand
 from .docx_ooxml import set_property_child
@@ -505,6 +506,9 @@ def _field(paragraph, instruction: str, display: str = "", size: float | None = 
     end.set(qn("w:fldCharType"), "end")
     end_run.append(end)
     paragraph._p.append(end_run)
+    # 软件刷新域时，结果沿用域代码的字符格式，四个域 run 都要写字号。
+    for run in (begin_run, instr_run, separate_run, end_run):
+        set_run_font(Run(run, paragraph), FONT_BODY, WORD_PT["body"] if size is None else size, color=MUTED)
 
 
 def _configure_word_open_safety(doc: Document) -> None:
