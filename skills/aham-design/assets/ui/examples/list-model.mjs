@@ -50,6 +50,16 @@ export function makeProjects(count = 128, seed = 20260930) {
   return rows;
 }
 
+// Data that is hard to lay out (rules/9-验收.md 9.8): 500 rows with long names, long codes, zero, very large and missing amounts.
+export function stressProjects() {
+  return makeProjects(500).map((r, i) => ({
+    ...r,
+    ...(i % 5 === 0 ? { name: `示例工业园区精密机械制造股份有限公司第二分公司${r.name}含设备搬迁安装调试与试生产验收` } : {}),
+    ...(i % 7 === 0 ? { code: `PRJ2026A7F3K9Q2M4X8B1C6D5E0H3J7L2N9P4R8S1T6${r.id}` } : {}),
+    ...(i % 6 === 0 ? { budgetCents: 999_999_999_00 } : i % 11 === 0 ? { budgetCents: 0 } : {}),
+  }));
+}
+
 export const FIELDS = [
   { key: 'name', label: '项目名称', type: 'text', required: true },
   { key: 'code', label: '项目编号', type: 'text' },

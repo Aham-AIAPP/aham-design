@@ -83,6 +83,11 @@ jobs:
       - name: 浏览器回归
         working-directory: ${{ env.UI_DIR }}
         run: npm run test:browser
+      - name: 挤压测试
+        working-directory: ${{ env.UI_DIR }}
+        run: |
+          npm run stress -- --out qa-results/stress
+          npm run stress -- --browser webkit
       - uses: actions/upload-artifact@v4
         if: always()
         with:

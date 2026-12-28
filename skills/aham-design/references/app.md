@@ -118,6 +118,7 @@
 
 ## 交付前自查
 
+- 新设计和改版按 [workflow/](workflow/) 的步骤做：[调研](workflow/research.md)、[多方案对比](workflow/variants.md)、[极端数据检查](workflow/stress.md)、[独立评审](workflow/review.md)、[规则学习](workflow/rule-learning.md)。
 - 新设计和改版先按 [9-验收.md](../assets/ui/rules/9-验收.md) 9.6 出方案，用户确认后再写代码。
 - 交付前逐条核对 9.5 的十四项。改了视觉的再核对 9.7 的风格判据。
 - 产品仓库提交前按 9.8 做挤压测试，并运行 `node scripts/product-check.mjs --config <配置文件>`（9.9）。

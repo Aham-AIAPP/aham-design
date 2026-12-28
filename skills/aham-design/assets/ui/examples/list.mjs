@@ -1,7 +1,7 @@
 // List page sample: wires the Aham Design components (aham.js) to fictional demo data.
 // Everything reusable lives in aham.js / aham.css; this file only renders rows and keeps demo state.
 import {initShell, initPanels, stageIconHTML, personHTML, initSearch, initFilter, initDisplay, initListKeys, initPalette, initContextMenu, openCreateDialog, openConfirm, openFormDialog, showBatchResult, toCSV, downloadText, openPicker, registerShortcut, toast, icon, escapeHtml as esc} from '../aham.js';
-import {makeProjects, FIELDS, field, OWNERS, STATUSES, CATEGORIES, TODAY, VIEWS, PAGE_SIZES, applyFilters, applyView, applySearch, arrange, groupRows, paginate, encodeState, decodeState, normalizeDisplay, money} from './list-model.mjs';
+import {makeProjects, stressProjects, FIELDS, field, OWNERS, STATUSES, CATEGORIES, TODAY, VIEWS, PAGE_SIZES, applyFilters, applyView, applySearch, arrange, groupRows, paginate, encodeState, decodeState, normalizeDisplay, money} from './list-model.mjs';
 import {initAccount} from './account.mjs';
 
 const root = document.querySelector('.aham-workbench');
@@ -15,7 +15,8 @@ const stageIcon = status => status === '已暂停' ? stageIconHTML({ state: 'off
 const FIRST_DIR = { name: 'asc', code: 'asc', category: 'asc', owner: 'asc', status: 'asc', updated: 'desc', created: 'desc', budgetCents: 'desc' };
 const ICONS = { name: 'file', code: 'bookmark', category: 'folder', owner: 'user', status: 'success', updated: 'clock', created: 'calendar' };
 
-let data = makeProjects();
+// ?data=stress and ?data=empty swap the rows for the squeeze test (rules/9-验收.md 9.8, qa/stress.mjs).
+let data = { stress: stressProjects, empty: () => [] }[new URLSearchParams(location.search).get('data')]?.() ?? makeProjects();
 const fromUrl = decodeState(location.search);
 // Page states for the samples (rules/6-反馈.md 6.8, 6.10): ?state=loading shows grey rows for 2 seconds, ?state=error the
 // failure with 重试. The command palette's 示例 group switches between them.
