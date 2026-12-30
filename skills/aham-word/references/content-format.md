@@ -63,21 +63,25 @@
 | `page_break` | 无 | 分页 |
 | `spacer` | `points` | 空白，单位磅，缺省 6 |
 
-图片找不到时，引擎在原位置印一条「配图状态」提示，文档照常生成。未识别的 `type` 印成一行「［待补充］」提示，业务技能可用 `register_block` 登记新类型。
+图片找不到时，引擎在原位置印一条「配图状态」提示，写明缺哪几张，文档照常生成。
+
+生成前先检查内容：缺少必写的键（例如 `columns` 写成了 `header`）时报错，写明是第几章第几块和现有的键，不生成文件。必写的键：`paragraph`、`callout`、`quote` 的 `text`，`list`、`notes` 的 `items`，`table` 的 `columns` 和 `rows`，`figure` 的 `path`、`paths` 或 `svg`，`swimlane` 的 `steps`，`subheading` 的 `title`。
+
+未识别的 `type` 印成一行「［待补充］」提示，业务技能可用 `register_block` 登记新类型。
 
 ## 表格
 
 | 键 | 说明 |
 |---|---|
 | `columns` | 表头文字数组，最多 12 列 |
-| `rows` | 行数组，每行是与表头等长的数组 |
+| `rows` | 行数组，每行是与表头等长的数组，没有行时写 `[]`。单元格写文字，或 `{"text": "……"}` |
 | `caption` | 表题，印在表格上方 |
 | `widths_cm` | 各列宽度，单位厘米。引擎按版心宽度等比缩放。其他拼写的宽度键直接报错 |
 | `alignments` | 各列横向排法，`right` 为靠右 |
 | `density` | `regular`（缺省）或 `compact`。`compact` 字号不变，行距和单元格内边距更小 |
 | `marks` | 单元格标记，见下表 |
 | `note` | 表注，印在表格下方 |
-| `layout` | 写 `key_value` 时排成键值表：`rows` 每行是 `[标签, 值]`，不设表头行 |
+| `layout` | 写 `key_value` 时排成键值表：`rows` 每行是 `[标签, 值]`，只有两格，不设表头行 |
 
 `marks` 的键：
 
@@ -100,7 +104,7 @@
 ]
 ```
 
-参与方按顺序取 `role.document.party` 的 `party_1` 至 `party_4` 颜色。`lane` 为 `false` 时，这个参与方在泳道图里不占一条泳道。
+参与方按顺序取 `role.document.party` 的 `party_1` 至 `party_4` 颜色。`lane` 为 `false` 时，这个参与方在泳道图里不占一条泳道，泳道图的步骤也不能写它，写了就报错。
 
 ## 数字事实
 
@@ -110,4 +114,4 @@
 ]
 ```
 
-正文和表格里写 `{{fact:line_count}}`，生成时换成「22条」。同一个数字只在这里写一次。
+正文和表格里写 `{{fact:line_count}}`，生成时换成「22条」。同一个数字只在这里写一次。引用了没有声明的编号时报错。

@@ -95,11 +95,35 @@ def _quantize(widths: list[float]) -> list[float]:
     return [math.ceil(value * 1000) / 1000 for value in widths]
 
 
+def _shrink_to_fit(floor: list[float], nat: list[float], total_cm: float) -> list[float]:
+    """各列下限合计放不下时，只压缩最宽的几列，长串在格内断行；还有富余时按内容多少分给各列。"""
+    base, room = list(floor), total_cm
+    if sum(base) > total_cm:
+        # 从窄到宽：放得下就保留下限，放不下的几列平分剩下的宽度。
+        order = sorted(range(len(base)), key=lambda i: floor[i])
+        for rank, i in enumerate(order):
+            base[i] = min(floor[i], room / (len(order) - rank))
+            room -= base[i]
+        return base
+    room -= sum(base)
+    need = [max(0.0, nat[i] - base[i]) ** DAMP for i in range(len(base))]
+    whole = sum(need)
+    return [base[i] + (room * need[i] / whole if whole else room / len(base)) for i in range(len(base))]
+
+
 def auto_widths(headers, rows, total_cm: float = 16.0, cell_pad: float = CELL_PAD) -> list[float]:
-    """返回各列宽度（cm），合计 ≈ total_cm（量化误差 < 列数 × 0.001cm）。"""
+    """返回各列宽度（cm），合计不超过 total_cm（量化误差 < 列数 × 0.001cm）。"""
+    width, floor, nat = _content_widths(headers, rows, total_cm, cell_pad)
+    if sum(width) > total_cm + len(width) * 0.001 + 1e-6:
+        width = _shrink_to_fit(floor, nat, total_cm)
+    return _quantize(width)
+
+
+def _content_widths(headers, rows, total_cm: float, cell_pad: float) -> tuple[list[float], list[float], list[float]]:
+    """按内容算出的列宽、各列下限和自然宽。下限合计超过 total_cm 时，列宽合计也会超过。"""
     n = len(headers)
     if n == 0:
-        return []
+        return [], [], []
     cols = [[(r[i] if i < len(r) else "") for r in rows] for i in range(n)]
 
     nat, floor = [], []
@@ -126,12 +150,12 @@ def auto_widths(headers, rows, total_cm: float = 16.0, cell_pad: float = CELL_PA
 
     if not long_idx:                       # 全是短列：按自然宽比例摊满
         s = sum(width) or 1.0
-        return _quantize([w * total_cm / s for w in width])
+        return [w * total_cm / s for w in width], floor, nat
 
     if rest < sum(floor[i] for i in long_idx):
         # 极端情况：短列已挤占过多，退化为全列按自然宽比例分配
         s = sum(nat) or 1.0
-        return _quantize([max(floor[i], nat[i] * total_cm / s) for i in range(n)])
+        return [max(floor[i], nat[i] * total_cm / s) for i in range(n)], floor, nat
 
     weights = [nat[i] ** DAMP for i in long_idx]
     ws = sum(weights) or 1.0
@@ -151,7 +175,7 @@ def auto_widths(headers, rows, total_cm: float = 16.0, cell_pad: float = CELL_PA
         for i in flex:
             width[i] = max(floor[i], width[i] + delta * width[i] / base)
 
-    return _quantize(width)
+    return width, floor, nat
 
 
 def imbalance_report(headers, rows, widths_cm):

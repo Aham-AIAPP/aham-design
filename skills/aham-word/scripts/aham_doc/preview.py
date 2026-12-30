@@ -14,7 +14,7 @@ from typing import Any
 
 from . import html as H
 from . import word as W
-from .document import check_limits, load_content
+from .document import check_content, check_limits, load_content
 from .outline import display_heading, flatten_numbered_chapters
 from .paths import layout_rule
 
@@ -77,6 +77,11 @@ def _table(block: dict[str, Any]) -> dict[str, Any] | None:
     return table
 
 
+def _note(block: dict[str, Any]) -> list[dict[str, Any]]:
+    """表格和泳道图下方的一句注。"""
+    return [{"type": "paragraph", "text": W.safe_text(block["note"]), "muted": True}] if block.get("note") else []
+
+
 def _block(block: dict[str, Any], base_dir: Path) -> list[dict[str, Any]]:
     """一个 Word 内容块转成网页内容块。"""
     kind = W.safe_text(block.get("type", "paragraph")).lower()
@@ -98,34 +103,31 @@ def _block(block: dict[str, Any], base_dir: Path) -> list[dict[str, Any]]:
             out = {"type": "table", "layout": "key_value", "columns": ["项目", "内容"], "rows": rows}
             if block.get("caption"):
                 out["caption"] = W.safe_text(block["caption"])
-            return [out]
+            return [out, *_note(block)]
         table = _table(block)
         if table is None:
             return []
-        out = [table]
-        if block.get("note"):
-            out.append({"type": "paragraph", "text": W.safe_text(block["note"]), "muted": True})
-        return out
+        return [table, *_note(block)]
     if kind in {"figure", "image", "gallery", "svg"}:
         caption = W.safe_text(block.get("caption", "配图"))
         source = W.safe_text(block.get("source", ""))
         svg = block.get("svg") or (block.get("path") if kind == "svg" else None)
         if svg and (base_dir / svg).exists():
             return [{"type": "svg", "path": svg, "caption": caption, "source": source}]
-        paths = [p for p in (block.get("paths") or [block.get("path")]) if p and (base_dir / p).exists()]
+        wanted = [p for p in (block.get("paths") or [block.get("path")]) if p]
+        missing = W.missing_pictures(wanted, base_dir)
+        paths = [p for p in wanted if p not in missing]
         if not paths:
             return [{"type": "callout", "tone": "lead", "label": "配图状态",
                      "text": "［待补充］未找到指定图片，正式交付前需补齐或移除该图。"}]
+        lead = [{"type": "callout", "tone": "lead", "label": "配图状态", "text": W.missing_picture_note(missing)}] if missing else []
         if len(paths) == 1:
-            return [{"type": "figure", "path": paths[0], "caption": caption, "source": source}]
-        return [{"type": "figures", "items": [{"path": p, "caption": caption} for p in paths]}]
+            return [*lead, {"type": "figure", "path": paths[0], "caption": caption, "source": source}]
+        return [*lead, {"type": "figures", "items": [{"path": p, "caption": caption} for p in paths]}]
     if kind == "swimlane":
         names = dict(W.lane_names())
         steps = [[names[lane], role, text] for lane, role, text in W.swimlane_steps(block)]
-        out = [{"type": "swimlane", "steps": steps, "caption": W.safe_text(block.get("caption"))}]
-        if block.get("note"):
-            out.append({"type": "paragraph", "text": W.safe_text(block["note"]), "muted": True})
-        return out
+        return [{"type": "swimlane", "steps": steps, "caption": W.safe_text(block.get("caption"))}, *_note(block)]
     if kind == "quote":
         source = "｜".join(filter(None, (W.safe_text(block.get(k, "")) for k in ("speaker", "timestamp", "source_id"))))
         return [{"type": "quote", "text": W.safe_text(block.get("text", "")), "source": source}]
@@ -205,6 +207,7 @@ def build_preview(content: dict[str, Any], base_dir: Path, *, script: bool = Fal
     """Word 内容排成一页网页预览。缺省不嵌交互脚本，作只读确认用。"""
     if not str((content.get("meta") or {}).get("title") or "").strip():
         raise H.HtmlError("meta.title 必填：文档类型或文档名")
+    check_content(content)
     check_limits(content)
     page_content = preview_content(content, Path(base_dir))
     return H.page(page_content["meta"]["title"] + " 预览", H.Builder(page_content, Path(base_dir)).body(), script=script)
