@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aham Design · 采购申请</title><link rel="stylesheet" href="../aham.css"><style>
+body{margin:0}
+.rq{max-width:1120px;margin-inline:auto;padding:var(--wb-s5) var(--wb-page-gutter) var(--wb-s8)}
+.rq-scroll{flex:1;min-height:0;overflow:auto;scroll-padding-block:var(--wb-s7)}
+.rq h1{margin:0 0 var(--wb-s5);font-size:var(--wb-title);font-weight:600}
+.rq section{margin-block-start:var(--wb-s6)}
+.rq h2{margin:0;font-size:var(--wb-body);font-weight:600}
+.rq-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--wb-s3);min-height:var(--wb-control);margin-block-end:var(--wb-s4)}
+.rq-table{min-width:900px}
+.rq-table col.c-no{width:44px}.rq-table col.c-qty{width:104px}.rq-table col.c-unit{width:56px}.rq-table col.c-price{width:128px}.rq-table col.c-money{width:144px}.rq-table col.c-del{width:60px}
+.rq-table td{height:var(--wb-row-double)}
+.rq-table td.rq-item{white-space:normal;overflow-wrap:anywhere;padding-block:var(--wb-s1)}
+.rq-table .wb-table-code{display:block;color:var(--wb-muted);font-size:var(--wb-text-xs)}
+.rq-table input.is-left{text-align:start}
+.rq-table input[aria-invalid=true]{border-color:var(--wb-danger)}
+.rq-table tr.rq-more td{height:auto;padding-block:0 var(--wb-s2);white-space:normal}
+.rq-table tr[data-over] td{border-bottom-color:transparent}
+.rq-table tr.rq-more:hover td{background:transparent}
+.rq-reason{display:flex;flex-wrap:wrap;align-items:center;gap:var(--wb-s2)}
+.rq-table .rq-reason input{flex:1;min-width:200px;width:auto;border-color:var(--wb-line-strong);background:var(--wb-bg)}
+.rq-total{font-size:var(--wb-total);font-variant-numeric:tabular-nums}
+.rq-foot{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:var(--wb-s3);min-height:56px;padding:var(--wb-s2) var(--wb-page-gutter);border-top:var(--wb-hairline) solid var(--wb-line)}
+.rq-foot #save-state{margin-inline-end:auto;color:var(--wb-muted)}
+.rq .wb-value-error{margin:0}
+.rq-problems{margin-block-end:var(--wb-s5)}
+.rq-problems ul{margin:var(--wb-s1) 0 0;padding:0;list-style:none}
+.rq-problems li button{padding:var(--wb-s1) 0;border:0;background:none;color:inherit;font:inherit;text-align:start;text-decoration:underline;cursor:pointer}
+/* Group boundary, compared in qa/studio: spacing only (default), a hairline, a filled container. */
+.aham-workbench[data-surface=line] .rq section{padding-block-start:var(--wb-s5);border-block-start:var(--wb-hairline) solid var(--wb-line)}
+.aham-workbench[data-surface=box] .rq section{padding:var(--wb-s4);border-radius:var(--wb-radius);box-shadow:inset 0 0 0 var(--wb-hairline) var(--wb-line)}
+@media (max-width:640px){.rq{padding:var(--wb-s4)}.rq-foot{flex-wrap:wrap;padding-inline:var(--wb-s4)}}
+@media (max-width:640px),(pointer:coarse){.rq-table :is(input,.wb-icon-btn){min-height:var(--wb-touch);min-width:var(--wb-touch)}.rq-problems li button{min-height:var(--wb-touch);min-width:var(--wb-touch)}}
+</style></head>
+<body>
+<!-- Purchase requisition: a head and its lines on one page (references/patterns/line-entry.md). Problems are listed and located, input is
+     kept through a failed check and a failed save. ?data=normal|stress|empty  ?fail=once. Data is fictional and nothing is sent. -->
+<div class="aham-workbench" data-theme="light" aria-label="采购申请示例">
+  <!-- @rail current="u" — generated from examples/_rail.html by scripts/build.mjs -->
+  <nav class="wb-rail" id="wb-nav" aria-label="工作空间导航">
+    <div class="wb-rail-head"><span class="wb-brand" aria-hidden="true">A</span><span class="wb-brand-name">业务工作空间</span></div>
+    <div class="wb-nav-group"><a class="wb-nav-item" href="home.html" data-go="h"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-home"/></svg><span>首页</span></a><a class="wb-nav-item" href="worklist.html" data-go="i"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-success"/></svg><span>待办</span><span class="wb-nav-count" aria-label="7 项待办">7</span></a></div>
+    <div class="wb-nav-group" role="group" aria-labelledby="nav-biz"><span class="wb-nav-heading" id="nav-biz">业务</span><a class="wb-nav-item" href="list.html" data-go="p"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-users"/></svg><span>项目</span></a><button type="button" class="wb-nav-item" data-action="no-sample" data-go="t"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-folder"/></svg><span>任务</span></button><a class="wb-nav-item" href="document.html" data-go="e"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-file"/></svg><span>费用申请</span></a><a class="wb-nav-item" href="requisition.html" data-go="u" aria-current="page"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-copy"/></svg><span>采购申请</span></a></div>
+    <div class="wb-nav-group" role="group" aria-labelledby="nav-fde"><span class="wb-nav-heading" id="nav-fde">实施</span><a class="wb-nav-item" href="scenes.html" data-go="n"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-star"/></svg><span>场景</span></a></div>
+    <div class="wb-nav-foot"><a class="wb-nav-item" href="settings.html" data-go="s"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-settings"/></svg><span>设置</span></a><button type="button" class="wb-nav-item wb-nav-user" data-action="account" aria-haspopup="menu" aria-expanded="false" aria-label="账户：林悦" data-tooltip="账户"><span class="wb-avatar-xs" data-cat="4" aria-hidden="true">林</span><span>林悦</span><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-chevron-down"/></svg></button></div>
+  </nav><!-- /@rail -->
+  <div class="wb-main">
+    <header class="wb-header">
+      <div class="wb-header-row">
+        <div class="wb-header-lead"><button type="button" class="wb-icon-btn" data-action="nav" aria-controls="wb-nav" aria-expanded="false" aria-label="展开侧栏" data-tooltip="展开 / 收起侧栏" data-keys="mod+b"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-menu"/></svg></button><nav class="wb-crumbs" aria-label="当前位置"><span>采购</span><span>/</span><span aria-current="page">新建采购申请</span></nav></div>
+        <div class="wb-header-trail"><button type="button" class="wb-icon-btn" data-action="theme" aria-label="切换到深色" data-tooltip="切换到深色"><svg aria-hidden="true"><use href="../assets/icons/aham-icons.svg#i-moon"/></svg></button></div>
+      </div>
+
+    </header>
+    <div class="rq-scroll" id="scroll">
+      <main class="rq" data-task-region="采购申请">
+        <h1>新建采购申请</h1>
+        <div id="problems"></div>
+        <form id="form" novalidate>
+          <div class="wb-form-grid is-wide">
+            <label class="wb-form-row"><span class="wb-form-label">申请部门<span class="wb-form-required" aria-hidden="true">*</span></span><select class="wb-field" name="dept" required></select><span class="wb-value-error" data-error="dept"></span></label>
+            <label class="wb-form-row"><span class="wb-form-label">需要日期<span class="wb-form-required" aria-hidden="true">*</span></span><input class="wb-field" type="date" name="need" required><span class="wb-value-error" data-error="need"></span></label>
+            <label class="wb-form-row is-full"><span class="wb-form-label">用途</span><textarea class="wb-field" name="use" rows="2" maxlength="500"></textarea></label>
+          </div>
+          <section aria-labelledby="h-lines">
+            <div class="rq-head"><h2 id="h-lines">采购明细</h2><span class="wb-meta" id="lines-meta"></span><button type="button" class="wb-btn sm" id="next-over" hidden></button><button type="button" class="wb-btn sm" id="add" data-field="add">添加行</button></div>
+            <div class="wb-table-scroll" role="region" aria-label="采购明细，可横向滚动" tabindex="0"><table class="wb-table rq-table" id="lines"></table></div>
+          </section>
+        </form>
+      </main>
+    </div>
+    <footer class="rq-foot"><span id="save-state" role="status" tabindex="-1"></span><span>合计 <strong class="rq-total" id="total"></strong> 元</span><button type="submit" form="form" class="wb-btn primary" id="submit">提交审批</button></footer>
+  </div>
+</div>
+<script type="module" src="./requisition.mjs"></script>
+</body></html>

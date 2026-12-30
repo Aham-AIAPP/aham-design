@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aham Design · 设计实验室</title><link rel="stylesheet" href="../../aham.css"><link rel="stylesheet" href="studio.css"></head>
+<body>
+<!-- Compares the released styles (left) with a candidate (right) on the same data. Start it with npm run lab. It never writes to the repository:
+     the result is a change pack to download. For review only, not shipped with a product. -->
+<div class="aham-workbench wb-bare st" data-theme="light" aria-label="设计实验室">
+  <header class="st-bar" role="toolbar" aria-label="对照条件">
+    <h1>设计实验室</h1>
+    <label>场景<select class="wb-field sm" id="scene"></select></label>
+    <label>设备<select class="wb-field sm" id="device"></select></label>
+    <label>主题<select class="wb-field sm" id="theme"><option value="light">浅色</option><option value="dark">深色</option></select></label>
+    <label>密度<select class="wb-field sm" id="density"><option value="standard">标准</option><option value="compact">紧凑</option></select></label>
+    <label>数据<select class="wb-field sm" id="data"><option value="normal">常规</option><option value="stress">极端</option><option value="empty">空</option></select></label>
+    <label class="wb-choice"><input type="checkbox" id="fail">模拟一次失败</label>
+    <span class="wb-grow"></span>
+    <div class="wb-seg sm" role="group" aria-label="显示" id="mode"><button type="button" data-mode="both">并排</button><button type="button" data-mode="base">基线</button><button type="button" data-mode="next">候选</button></div>
+    <label>缩放<select class="wb-field sm" id="zoom"><option value="fit">适合窗口</option><option value="1">100%</option><option value="0.75">75%</option><option value="0.5">50%</option></select></label>
+    <button type="button" class="wb-btn sm" id="restart">重新开始</button>
+  </header>
+  <main class="st-stage" id="stage" tabindex="0" role="region" aria-label="对照画布，可滚动"></main>
+  <aside class="st-side" aria-label="参数" tabindex="0">
+    <div class="st-actions" role="toolbar" aria-label="改动"><button type="button" class="wb-btn sm" id="undo">撤销</button><button type="button" class="wb-btn sm" id="redo">重做</button><button type="button" class="wb-btn sm" id="reset">恢复初始值</button><button type="button" class="wb-btn sm" id="pick" aria-pressed="false">选取元素</button></div>
+    <section aria-labelledby="h-picked" id="picked" hidden><h2 id="h-picked">选中的元素</h2><div id="picked-body"></div></section>
+    <section aria-labelledby="h-params"><h2 id="h-params">参数</h2><div id="params"></div></section>
+    <section aria-labelledby="h-changes"><h2 id="h-changes">改动</h2><div id="changes"></div>
+      <div class="st-actions"><label>载入方案<select class="wb-field sm" id="preset"><option value="">选择</option></select></label><button type="button" class="wb-btn sm" id="import">导入</button><button type="button" class="wb-btn sm primary" id="export">导出差异包</button><input type="file" id="file" accept="application/json,.json" hidden aria-label="差异包文件"></div>
+      <div id="message"></div></section>
+  </aside>
+  <section class="st-checks" aria-labelledby="h-checks" tabindex="0"><header><h2 id="h-checks">检查</h2><span id="summary" role="status"></span></header><div id="metrics"></div><ul id="pairs"></ul><ul id="findings"></ul></section>
+</div>
+<script type="module" src="./studio.mjs"></script>
+</body></html>

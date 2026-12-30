@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><title>Aham Design · Pad 点检</title><link rel="stylesheet" href="../aham.css"><style>
+body{margin:0}
+/* Shop-floor sizes, always on: main actions 56px, every other target 48px, body 16px. */
+.aham-workbench.is-field{--in-main:56px;--in-hit:48px;display:flex;flex-direction:column;height:100dvh;font-size:var(--wb-touch-input)}
+.is-field .wb-btn,.is-field .wb-field,.is-field .wb-seg button{min-height:var(--in-hit);min-width:var(--in-hit);font-size:var(--wb-touch-input)}
+.is-field .wb-seg{height:auto}
+.is-field .wb-btn.primary{min-height:var(--in-main);min-width:160px}
+.in-bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:var(--wb-s3);padding:var(--wb-s3) var(--wb-s5);border-block-end:var(--wb-hairline) solid var(--wb-line)}
+.in-bar h1{margin:0;font-size:var(--wb-title);font-weight:600;overflow-wrap:anywhere;min-width:0}
+.in-bar>.wb-grow{flex:1}
+.in-bar .in-search{width:240px}
+.in-main{flex:1;min-height:0;overflow:auto;padding:var(--wb-s4) var(--wb-s5) var(--wb-s6);scroll-padding-block:var(--wb-s5)}
+.in-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:var(--wb-s3);margin:0;padding:0;list-style:none}
+.in-list button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--wb-s1) var(--wb-s3);width:100%;min-height:88px;padding:var(--wb-s4);border:0;border-radius:var(--wb-radius);background:var(--wb-fill);color:inherit;font:inherit;text-align:start;cursor:pointer}
+.in-list button:active{background:var(--wb-selected)}
+.in-list b{font-weight:600;overflow-wrap:anywhere}
+.in-list small{grid-column:1/-1;color:var(--wb-muted);font-size:var(--wb-body)}
+.in-items{display:grid;gap:0;max-width:960px;margin:0 auto}
+.in-item{display:grid;grid-template-columns:200px minmax(0,1fr) 200px;align-items:center;gap:var(--wb-s4);min-height:80px;padding-block:var(--wb-s3);border-block-end:var(--wb-hairline) solid var(--wb-line)}
+.in-item small{display:block;color:var(--wb-muted);font-size:var(--wb-body)}
+.in-value{display:flex;align-items:center;gap:var(--wb-s2)}
+.in-value>input{width:160px;text-align:end;font-variant-numeric:tabular-nums}
+.in-choices{display:flex;gap:var(--wb-s2)}
+.in-choices label{display:inline-flex;align-items:center;justify-content:center;gap:var(--wb-s2);min-width:120px;min-height:var(--in-hit);padding-inline:var(--wb-s4);border-radius:var(--wb-control-radius);box-shadow:inset 0 0 0 1px var(--wb-line-strong);cursor:pointer}
+.in-choices label:has(:checked){box-shadow:inset 0 0 0 2px var(--wb-ink);font-weight:600}
+.in-choices label:has(:focus-visible){outline:2px solid var(--wb-blue);outline-offset:2px}
+.in-actions{max-width:960px;margin:var(--wb-s5) auto 0}
+.in-actions h2{margin:0 0 var(--wb-s3);font-size:var(--wb-text-base);font-weight:600}
+.in-foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:var(--wb-s3);padding:var(--wb-s3) var(--wb-s5);border-block-start:var(--wb-hairline) solid var(--wb-line)}
+.in-foot [role=status]{flex:1;min-width:0;color:var(--wb-muted)}
+.in-feedback{max-width:960px;margin:0 auto var(--wb-s4)}
+.in-feedback:empty{display:none}
+@media (max-width:760px){.in-item{grid-template-columns:minmax(0,1fr)}.in-bar,.in-main,.in-foot{padding-inline:var(--wb-s4)}.in-list{grid-template-columns:minmax(0,1fr)}.in-bar .in-search{width:100%}.in-choices{flex-wrap:wrap}}
+</style></head>
+<body>
+<!-- Inspection on a tablet (references/patterns/inspection.md). Drafts are kept per task. ?data=normal|stress|empty  ?role=lead|operator
+     ?fail=once  ?theme=dark. Data is fictional and nothing is sent. -->
+<div class="aham-workbench wb-bare is-field" aria-label="Pad 点检示例"><div id="view" style="display:contents"></div></div>
+<script type="module" src="./inspection.mjs"></script>
+</body></html>

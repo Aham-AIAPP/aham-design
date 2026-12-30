@@ -34,6 +34,12 @@ export function designValue(path, seen = []) {
   return v.replace(/\{([\w.-]+)\}/g, (_, p) => String(designValue(p, [...seen, path])));
 }
 
+// 一个取值经过的别名：[起始键, …, 最后保存原值的键]。
+export function chain(path) {
+  const v = path.split('.').reduce((o, k) => o?.[k], design)?.$value, whole = /^\{([\w.-]+)\}$/.exec(v);
+  return whole ? [path, ...chain(whole[1])] : [path];
+}
+
 // 对应关系的写法：[tokens.json 键名, 单位]。单位只加在数字上；字符串原样使用。
 const PX = 'px';
 const from = (path, unit = '') => ({path, unit});

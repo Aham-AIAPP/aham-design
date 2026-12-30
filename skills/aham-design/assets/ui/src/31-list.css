@@ -40,6 +40,8 @@
 :where(.aham-workbench) .wb-bulk-count{color:var(--wb-ink);font-variant-numeric:tabular-nums}
 :where(.aham-workbench) .wb-search{display:flex;align-items:center;gap:var(--wb-s1);width:var(--wb-search-width);height:var(--wb-header-control);padding:0 var(--wb-s2);border-radius:var(--wb-radius);background:var(--wb-hover)}
 :where(.aham-workbench) .wb-search input{flex:1;min-width:0;height:100%;padding:0;border:0;background:transparent;outline:0}
+/* The box is filled, so its placeholder needs the darker grey to reach 4.5:1. */
+:where(.aham-workbench) .wb-search input::placeholder{color:var(--wb-muted);opacity:1}
 /* The ring goes round the whole box, magnifier included. */
 :where(.aham-workbench) .wb-search:focus-within{outline:2px solid var(--wb-blue);outline-offset:2px}
 /* List keyboard focus (7.2 P3): one row is in the tab order; ↑↓ move it, Space previews, Enter opens. */

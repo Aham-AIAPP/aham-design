@@ -505,7 +505,7 @@
 :where(.aham-workbench) .wb-field:focus{outline:0;border-color:var(--wb-blue);box-shadow:0 0 0 3px var(--wb-blue-bg)}
 :where(.aham-workbench) .wb-field[aria-invalid=true]{outline:0;border-color:var(--wb-danger)}
 :where(.aham-workbench) .wb-field:disabled{background:var(--wb-fill);color:var(--wb-faint);cursor:not-allowed}
-:where(.aham-workbench) .wb-field::placeholder{color:var(--wb-placeholder);opacity:1}
+:where(.aham-workbench) :is(input,textarea)::placeholder{color:var(--wb-placeholder);opacity:1}
 :where(.aham-workbench) .wb-field.is-number{text-align:end;font-variant-numeric:tabular-nums}
 :where(.aham-workbench) :is(input[type=checkbox],input[type=radio]){appearance:none;display:inline-grid;place-content:center;flex:none;width:14px;height:14px;margin:0;border:1px solid var(--wb-line-strong);border-radius:var(--wb-control-radius);background:var(--wb-bg);vertical-align:middle;cursor:pointer}
 :where(.aham-workbench) input[type=radio]{border-radius:50%}
@@ -626,6 +626,8 @@
 :where(.aham-workbench) .wb-bulk-count{color:var(--wb-ink);font-variant-numeric:tabular-nums}
 :where(.aham-workbench) .wb-search{display:flex;align-items:center;gap:var(--wb-s1);width:var(--wb-search-width);height:var(--wb-header-control);padding:0 var(--wb-s2);border-radius:var(--wb-radius);background:var(--wb-hover)}
 :where(.aham-workbench) .wb-search input{flex:1;min-width:0;height:100%;padding:0;border:0;background:transparent;outline:0}
+/* The box is filled, so its placeholder needs the darker grey to reach 4.5:1. */
+:where(.aham-workbench) .wb-search input::placeholder{color:var(--wb-muted);opacity:1}
 /* The ring goes round the whole box, magnifier included. */
 :where(.aham-workbench) .wb-search:focus-within{outline:2px solid var(--wb-blue);outline-offset:2px}
 /* List keyboard focus (7.2 P3): one row is in the tab order; ↑↓ move it, Space previews, Enter opens. */

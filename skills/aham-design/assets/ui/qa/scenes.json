@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "today": "2026-10-14",
+  "scenes": [
+    { "id": "S2-ARR", "phase": 2, "pattern": "list-search", "page": "examples/arrivals.html", "data": "normal", "device": "pc-1440x900", "role": "采购员", "action": "找出延期最严重的到货，打开后催交", "expect": "按延误天数排序后第一条晚 6 天；处理结果写在这一行；关闭详情后焦点回到原行" },
+    { "id": "S2-REQ", "phase": 2, "pattern": "line-entry", "page": "examples/requisition.html?fail=once", "data": "normal", "device": "pc-1440x900", "role": "申请人", "action": "定位超标准价的行，改错，提交失败后再提交", "expect": "逐行定位；校验失败和提交失败都不丢明细；第二次提交成功" },
+    { "id": "S2-VAR", "phase": 2, "pattern": "batch", "page": "examples/variants.html", "data": "normal", "device": "pc-1440x900", "role": "采购员", "action": "处理一条后切换三种页面结构", "expect": "已处理的结果在三种结构里都保留" },
+    { "id": "S3-PC", "phase": 3, "pattern": "batch", "page": "examples/arrivals.html?fail=once", "data": "normal", "device": "pc-1440x900", "role": "采购员", "action": "筛选后选两条催交，其中一条失败，只重试失败的", "expect": "成功一条、失败一条；重试只发失败的那条；没有重复结果" },
+    { "id": "S3-PAD", "phase": 3, "pattern": "inspection", "page": "examples/inspection.html?fail=once", "data": "normal", "device": "pad-1280", "role": "班长", "action": "打开异常，修改、撤销、暂存、返回，再打开另一张", "expect": "两张点检单的值不串；软键盘弹出时焦点可见；提交失败后内容保留" },
+    { "id": "S3-PDA", "phase": 3, "pattern": "scan", "page": "examples/scan.html?fail=ack", "data": "normal", "device": "pda-480", "role": "收料员", "action": "重放同一事件、再扫同一编码、断网扫码、恢复后重试", "expect": "重放不加数，新事件加一；恢复后本机和接收方数量一致" },
+    { "id": "S3-BOARD-STALL", "phase": 3, "pattern": "board", "page": "examples/board.html?feed=stall", "data": "normal", "device": "board-1920", "role": "车间主任", "action": "数据停更 5 分钟后恢复", "expect": "显示最后更新时间和过期提示；恢复后提示消失" },
+    { "id": "S3-BOARD-GAP", "phase": 3, "pattern": "board", "page": "examples/board.html?feed=gap", "data": "normal", "device": "board-1920", "role": "车间主任", "action": "一条产线没有数据", "expect": "显示无数据，不用零代替，合计写明缺几条" },
+    { "id": "S3-EMPTY", "phase": 3, "pattern": "access-empty", "page": "examples/arrivals.html", "data": "normal", "device": "pc-1440x900", "role": "只读人员", "action": "依次看只读、无权限、读取失败、没有匹配和没有数据", "expect": "受限字段不在页面里；每种情况的说明不同，能恢复的给出口" },
+    { "id": "S3-DRAWER", "phase": 3, "pattern": "object-detail", "page": "examples/arrivals.html", "data": "normal", "device": "pc-1024", "role": "采购员", "action": "连续开合详情，中途按 Esc", "expect": "最终状态以最后一次操作为准，焦点正确，没有残留" }
+  ]
+}

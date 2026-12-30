@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><title>Aham Design · PDA 连续扫码</title><link rel="stylesheet" href="../aham.css"><style>
+body{margin:0}
+/* Handheld sizes, always on: the one main action 56px, other targets 48px, body 16px. */
+.aham-workbench.is-hand{display:flex;flex-direction:column;height:100dvh;font-size:var(--wb-touch-input)}
+.is-hand .wb-btn,.is-hand .wb-field{min-height:48px;min-width:48px;font-size:var(--wb-touch-input)}
+.is-hand .wb-btn.primary{min-height:56px;flex:1}
+.sc-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:var(--wb-s3);padding:var(--wb-s3) var(--wb-s4);border-block-end:var(--wb-hairline) solid var(--wb-line)}
+.sc-bar h1{margin:0;font-size:var(--wb-text-base);font-weight:600}
+.sc-last{flex:none;display:grid;gap:var(--wb-s1);min-height:112px;align-content:center;padding:var(--wb-s4);background:var(--wb-fill)}
+.sc-last[data-tone=danger]{background:var(--wb-danger-bg)}
+.sc-last strong{font-size:var(--wb-title);font-weight:600;overflow-wrap:anywhere}
+.sc-last b{font-size:32px;line-height:40px;font-weight:600;font-variant-numeric:tabular-nums}
+.sc-input{flex:none;padding:var(--wb-s3) var(--wb-s4)}
+.sc-input label{display:grid;gap:var(--wb-s1)}
+.sc-main{flex:1;min-height:0;overflow:auto}
+.sc-list{margin:0;padding:0;list-style:none}
+.sc-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 var(--wb-s3);align-items:center;min-height:64px;padding:var(--wb-s2) var(--wb-s4);border-block-end:var(--wb-hairline) solid var(--wb-line)}
+.sc-list li[data-current]{background:var(--wb-selected)}
+.sc-list span{overflow-wrap:anywhere}
+.sc-list small{color:var(--wb-muted);font-size:var(--wb-body)}
+.sc-list strong{grid-row:1/3;grid-column:2;font-variant-numeric:tabular-nums;font-weight:600}
+.sc-foot{flex:none;display:flex;gap:var(--wb-s3);padding:var(--wb-s3) var(--wb-s4);border-block-start:var(--wb-hairline) solid var(--wb-line)}
+</style></head>
+<body>
+<!-- Continuous scanning on a handheld (references/patterns/scan.md). The scanner types a code and Enter, or sends an
+     aham:scan event { id, code }. ?data=normal|stress|empty  ?fail=ack loses the first confirmation  ?theme=dark.
+     Data is fictional and nothing is sent. -->
+<div class="aham-workbench wb-bare is-hand" aria-label="PDA 连续扫码示例">
+  <header class="sc-bar"><h1>到货收料</h1><span class="wb-status" id="link" role="status"><b></b><span></span></span></header>
+  <div class="sc-last" id="last" aria-live="assertive"></div>
+  <form class="sc-input" id="form"><label><span class="wb-form-label">扫码或输入编码</span><input class="wb-field" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"></label></form>
+  <main class="sc-main" tabindex="0" role="region" aria-label="收料清单" data-task-region="收料"><ul class="sc-list" id="list"></ul></main>
+  <footer class="sc-foot" data-task-region="收料"><button type="button" class="wb-btn" id="undo">撤销上一件</button><button type="button" class="wb-btn" id="retry" hidden>重试上传</button><button type="button" class="wb-btn primary" id="finish">完成收料</button></footer>
+</div>
+<script type="module" src="./scan.mjs"></script>
+</body></html>

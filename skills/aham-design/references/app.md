@@ -4,7 +4,7 @@
 
 ## 适用范围
 
-本规范覆盖电脑浏览器里的业务管理系统：列表、单据、记录详情和设置页。这类系统发给外部人员填写的对外填报页也在范围内。
+本规范覆盖电脑浏览器里的业务管理系统：列表、单据、记录详情和设置页。现场用的 Pad、PDA 和看板网页有示例页，规则还在试用。这类系统发给外部人员填写的对外填报页也在范围内。
 
 网页提案、报告这类阅读型网页按 [web.md](web.md) 做。官网、营销页、桌面应用和 HTML 邮件不在本规范范围内。
 
@@ -68,6 +68,10 @@
 - 根节点 `.aham-workbench` 的 `data-theme` 取 `light` 或 `dark`，不写时跟随系统。
 - 图标写成 `<svg><use href="assets/icons/aham-icons.svg#i-名称"></use></svg>`，名称见 [icons.json](../assets/ui/assets/icons/icons.json)。
 
+## 业务模式
+
+先按任务选[业务模式](patterns/README.md)：列表检索、批量操作、主子表录入、对象详情、审批退回、连续扫码、点检处置、监控看板、失败恢复、权限与空态。模式决定操作路径，页型决定布局。
+
 ## 页型选择
 
 | 需求 | 页型 | 示例 |
@@ -79,12 +83,13 @@
 | 没有审批流程的记录 | 记录详情页 | [record.html](../assets/ui/examples/record.html) |
 | 协作方和我方共用、按阶段推进的对象 | 共用对象的列表页和详情页 | [scenes.html](../assets/ui/examples/scenes.html)、[scene.html](../assets/ui/examples/scene.html) |
 | 新建简单的记录：必填字段少于 8 个、没有明细表 | 新建弹窗 | `openCreateDialog()` |
-| 新建单据：有明细表或必填字段 8 个以上 | 单据页的新建态 | 没有单独的示例页 |
+| 新建单据：有明细表或必填字段 8 个以上 | 单据页的新建态 | [requisition.html](../assets/ui/examples/requisition.html) |
 | 新建过程分 3–8 步、前后步骤有依赖 | 向导 | 没有参考实现 |
 | 先输入编号或名称，再打开对应的单据 | 初始页 | 没有参考实现 |
 | 打印单据 | 打印预览页 | [print.html](../assets/ui/examples/print.html) |
 | 请公司外部的人填写信息 | 对外填报页 | [form.html](../assets/ui/examples/form.html) |
 | 个人或工作区设置 | 设置页 | [settings.html](../assets/ui/examples/settings.html) |
+| Pad 点检、PDA 扫码、现场看板 | 现场页面，没有侧栏 | [inspection.html](../assets/ui/examples/inspection.html)、[scan.html](../assets/ui/examples/scan.html)、[board.html](../assets/ui/examples/board.html) |
 | 成员、角色和权限 | 设置页的成员与角色 | [members.html](../assets/ui/examples/members.html) |
 
 完整的选择表见 [rules/4-页面.md](../assets/ui/rules/4-页面.md) 4.2。
@@ -118,10 +123,10 @@
 
 ## 交付前自查
 
-- 新设计和改版按 [workflow/](workflow/) 的步骤做：[调研](workflow/research.md)、[多方案对比](workflow/variants.md)、[极端数据检查](workflow/stress.md)、[独立评审](workflow/review.md)、[规则学习](workflow/rule-learning.md)。
+- 新设计和改版按 [workflow/](workflow/) 的步骤做：[调研](workflow/research.md)、[多方案对比](workflow/variants.md)、[视觉实验](workflow/visual.md)、[极端数据检查](workflow/stress.md)、[独立评审](workflow/review.md)、[规则学习](workflow/rule-learning.md)。
 - 新设计和改版先按 [9-验收.md](../assets/ui/rules/9-验收.md) 9.6 出方案，用户确认后再写代码。
 - 交付前逐条核对 9.5 的十四项。改了视觉的再核对 9.7 的风格判据。
-- 产品仓库提交前按 9.8 做挤压测试，并运行 `node scripts/product-check.mjs --config <配置文件>`（9.9）。
+- 产品仓库提交前按 9.8 做挤压测试，并运行 `node scripts/product-check.mjs --config <配置文件>`（9.9）。交给客户前加上交付目录的检查（9.10）。
 - 产品的业务词写在产品自己的用语表里。界面上不出现内部代号和数据库里的写法。
 
 改了界面目录里的文件时，在 `assets/ui/` 里运行全部检查：

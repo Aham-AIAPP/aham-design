@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "base": {
+    "version": "1.3.0",
+    "digest": "94cb99c7e4493572"
+  },
+  "changes": [
+    {
+      "key": "all:body",
+      "token": "size.ui.body",
+      "from": "14px",
+      "to": "16px",
+      "reason": "只比较正文 14 和 16"
+    },
+    {
+      "key": "all:leading",
+      "token": "size.ui.leading",
+      "from": "22px",
+      "to": "24px",
+      "reason": "16px 字号配 24px 行高，倍数和现在接近"
+    }
+  ],
+  "conditions": [],
+  "checks": null,
+  "shots": [],
+  "notVerified": [
+    "盲评",
+    "任务测试",
+    "真机"
+  ]
+}

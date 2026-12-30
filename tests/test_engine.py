@@ -169,6 +169,12 @@ class BrandTests(unittest.TestCase):
         path = _build({"meta": BASE_META, "chapters": [{"title": "范围", "blocks": [{"text": "正文"}]}]})
         footers = "".join(_document_xml(path, name) for name in ("word/footer1.xml", "word/footer2.xml"))
         self.assertIn("示例公司 · Example", footers)
+        # 页码是域，软件刷新后沿用域代码的字号，域的每个 run 都要和旁边的字一样大。
+        runs = [r for r in re.findall(r"<w:r>.*?</w:r>|<w:r .*?</w:r>", footers, re.S) if "fldChar" in r or "instrText" in r]
+        self.assertTrue(runs)
+        sizes = {tuple(re.findall(r'<w:sz w:val="(\d+)"', r)) for r in runs}
+        self.assertEqual(len(sizes), 1)
+        self.assertEqual(sizes, {(m,) for m in re.findall(r'<w:sz w:val="(\d+)"', footers)})
         self.assertNotIn("Aham", footers)
 
     def test_skill_brand_file_is_the_default(self):

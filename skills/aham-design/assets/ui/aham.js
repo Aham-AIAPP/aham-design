@@ -212,6 +212,9 @@ export function initPanels(root = document.querySelector('.aham-workbench')) {
   function show(id, { focus = false, layer = false, returnTo = null } = {}) {
     release?.();
     release = null;
+    // A panel opened only from script (a list row, for example) has no toggle button.
+    const before = panelOf(current);
+    if (before && current !== id) before.hidden = true;
     current = id;
     for (const t of toggles) {
       const on = t.dataset.panelToggle === id;
@@ -220,6 +223,7 @@ export function initPanels(root = document.querySelector('.aham-workbench')) {
       if (p) { p.dataset.input = lastInput(); p.hidden = !on; }
     }
     const p = panelOf(id);
+    if (p) { p.dataset.input = lastInput(); p.hidden = false; }
     if (p && (floating(p) || layer)) {
       const opener = returnTo || toggles.find(t => t.dataset.panelToggle === id);
       release = pushLayer(() => { show(null); opener?.focus(); });
