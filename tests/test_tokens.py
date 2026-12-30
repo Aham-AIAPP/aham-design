@@ -57,7 +57,8 @@ class StructureTests(unittest.TestCase):
             [key for key in RAW if not key.startswith("$")],
             ["color", "font", "size", "line", "radius", "shadow", "layout", "role"],
         )
-        self.assertEqual(RAW["$meta"]["version"], "1.3.0")
+        plugin = json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text("utf-8"))
+        self.assertEqual(RAW["$meta"]["version"], plugin["version"])
 
     def test_every_value_has_a_description(self):
         missing = [path for path, node in LEAVES.items() if not str(node.get("$description") or "").strip()]
