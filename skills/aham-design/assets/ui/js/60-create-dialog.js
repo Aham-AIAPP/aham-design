@@ -2,7 +2,7 @@
 // Quick create, as Circle's new-issue modal: borderless title, description, property chips that open pickers,
 // then 继续新建 and the primary button. ⌘/Ctrl+Enter creates. Closing with unsaved text asks in place
 // (继续编辑 / 放弃 / 创建) instead of stacking a second modal. The title error is shown under the title.
-// fields: [{ key, label, options, icon?, value? }]; onSubmit({ title, description, ...inputs, ...props }) → true when saved.
+// fields: [{ key, label, options, icon?, value? }]; onSubmit({ title, description, ...inputs, ...props }): false or a throw means it was not saved.
 // The first input names the object: nameLabel says what it is (项目名称, not 标题). inputs adds plain text lines under it
 // (统一社会信用代码); description: false drops the free-text box. check(values) returns an error to show under the name,
 // e.g. a duplicate found before the record is created.

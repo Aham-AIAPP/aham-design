@@ -147,10 +147,17 @@ function objectPage(options) {
 }
 test('单据：保存期间锁住输入和增删行，结束后恢复', async () => {
   const d=deferred(), seen=[], o=objectPage({onSave:v=>{seen.push(v.qty);return d.promise;}});
-  q('#op-edit').click();input(o.qty,'5');o.save.click();await wait();
-  assert(o.qty.disabled,'保存期间不能改值');assert(q('#op-add').disabled,'保存期间不能增删行');
+  const locked=el=>Boolean(el.closest('[inert]'));
+  q('#op-edit').click();input(o.qty,'5');o.qty.focus();o.save.click();await wait();
+  assert(locked(o.qty)&&document.activeElement!==o.qty,'保存期间不能改值');assert(locked(q('#op-add')),'保存期间不能增删行');
   d.resolve();await wait();equal(seen.join(),'5','存下提交时的值');equal(o.doc.dataset.mode,'read','成功后回到显示态');
-  q('#op-edit').click();assert(!o.qty.disabled&&!q('#op-add').disabled,'再次编辑时可用');
+  q('#op-edit').click();assert(!locked(o.qty)&&!locked(q('#op-add')),'再次编辑时可用');
+});
+test('单据：保存期间页面重绘的输入框也锁住，页面自己改的禁用状态保留', async () => {
+  const d=deferred(), o=objectPage({onSave:()=>{o.qty.disabled=true;q('.doc .wb-edit').insertAdjacentHTML('afterend','<div class="wb-edit"><input class="wb-field" name="note" aria-label="备注"></div>');return d.promise;}});
+  q('#op-edit').click();o.save.click();await wait();const note=q('.doc [name=note]');
+  assert(note.closest('[inert]'),'新画出的输入框锁住');d.resolve();await wait();
+  assert(!note.closest('[inert]'),'结束后放开');assert(o.qty.disabled,'页面禁用的字段仍禁用');
 });
 for (const result of [false,'reject']) test(`单据：onSave ${result} 不提示已保存，留在编辑态并还回焦点`, async () => {
   const o=objectPage({saved:`单据测试已保存 ${result}`,onSave:()=>result==='reject'?Promise.reject(new Error('断网')):Promise.resolve(false)});
@@ -176,7 +183,7 @@ test('快捷键：弹窗打开时不执行页面快捷键，关闭后恢复', as
 test('快捷键：命令面板打开时还能用同一个键关闭，但不叠在别的弹窗上', async () => {
   const mod=()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true,cancelable:true})), open=()=>Boolean(q('.wb-palette[open]'));
   own(ui.initPalette({root,groups:()=>[]}));mod();assert(open(),'打开');mod();assert(!open(),'再按一次关闭');
-  own(ui.openConfirm({root,title:'删除测试记录',onConfirm:()=>true}));mod();assert(!open(),'不叠在确认框上');
+  own(ui.openConfirm({root,title:'删除测试记录',onConfirm:()=>true}));assert(!mod(),'不交给浏览器处理');assert(!open(),'不叠在确认框上');
 });
 // Equal-specificity pseudo-state replicas test the complete style matrix. CI additionally uses real pointer input.
 const sheet = document.createElement('style');

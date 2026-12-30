@@ -1245,7 +1245,7 @@ export function initPalette({ root, groups, context, shell = false, accountItems
   }
   life.on(dialog, 'cancel', e => e.preventDefault());           // Esc goes through the layer stack
   life.on(dialog, 'click', e => { if (e.target === dialog) close(); });
-  life.keep(registerShortcut({ keys: 'mod+k', label: '打开命令面板', group: '通用', inDialog: true, when: () => dialog.open || !document.querySelector('dialog:modal'), run: () => (dialog.open ? close() : open()) }));
+  life.keep(registerShortcut({ keys: 'mod+k', label: '打开命令面板', group: '通用', inDialog: true, run: () => { if (dialog.open) close(); else if (!document.querySelector('dialog:modal')) open(); } }));
   function showShortcuts() { open({ label: '键盘快捷键', items: shortcutItems() }); }
   if (shell) life.keep(registerShortcut({ keys: '?', label: '查看键盘快捷键', group: '通用', run: showShortcuts }));
   life.keep(() => { release?.(); dialog.remove(); });
@@ -1392,7 +1392,7 @@ export function openSplitDialog({ root, title, sections, render, start = section
 // Quick create, as Circle's new-issue modal: borderless title, description, property chips that open pickers,
 // then 继续新建 and the primary button. ⌘/Ctrl+Enter creates. Closing with unsaved text asks in place
 // (继续编辑 / 放弃 / 创建) instead of stacking a second modal. The title error is shown under the title.
-// fields: [{ key, label, options, icon?, value? }]; onSubmit({ title, description, ...inputs, ...props }) → true when saved.
+// fields: [{ key, label, options, icon?, value? }]; onSubmit({ title, description, ...inputs, ...props }): false or a throw means it was not saved.
 // The first input names the object: nameLabel says what it is (项目名称, not 标题). inputs adds plain text lines under it
 // (统一社会信用代码); description: false drops the free-text box. check(values) returns an error to show under the name,
 // e.g. a duplicate found before the record is created.
@@ -1764,10 +1764,16 @@ export function initObjectPage(root, { edit, footer, messages, validate = () => 
     edit?.focus({ preventScroll: true });
   }
   // What is typed while a save is on its way would be shown as saved but never sent, so nothing can be changed until it ends.
+  // inert and not disabled: a control the page itself disables during the save keeps that state. Rows drawn meanwhile are held too.
   function lock() {
-    const states = [...root.querySelectorAll('.wb-edit :is(input, select, textarea, button), button[data-edit-only], [data-edit-only] button'), save, cancel].map(el => [el, el.disabled]);
-    states.forEach(([el]) => { el.disabled = true; });
-    return () => states.forEach(([el, was]) => { el.disabled = was; });
+    const held = new Set();
+    const hold = () => root.querySelectorAll('.wb-edit, [data-edit-only]').forEach(el => { if (!el.inert && !el.contains(save)) { el.inert = true; held.add(el); } });
+    const watch = new MutationObserver(hold);
+    if ([...root.querySelectorAll('.wb-edit')].some(el => el.contains(document.activeElement))) document.activeElement.blur();
+    hold();
+    watch.observe(root, { childList: true, subtree: true });
+    save.disabled = true; cancel.disabled = true;
+    return () => { watch.disconnect(); held.forEach(el => { el.inert = false; }); save.disabled = false; cancel.disabled = false; };
   }
   async function doSave() {
     if (busy || mode() !== 'edit') return;

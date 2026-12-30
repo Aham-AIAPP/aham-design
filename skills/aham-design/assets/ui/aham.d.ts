@@ -110,8 +110,8 @@ export interface ObjectProblem { control: HTMLElement; message: string; severity
 export function initObjectPage(root: Root, options?: {
   edit?: HTMLElement; footer?: HTMLElement; messages?: HTMLElement; validate?(root: Root): ObjectProblem[];
   onSave?(values: Record<string, string | boolean>): ActionResult; saved?: string; canEdit?(): boolean; changed?(): boolean;
-  draft?: { interval?: number; onDraft(values: Record<string, string>): Promise<void>; onDiscard?(info: { changed: boolean }): void } | null;
-}): Handle & { enter(target?: HTMLElement): void; check(): ObjectProblem[]; save(): Promise<void>; cancel(): void; discard(): void; saveDraft(): Promise<void>; values(): Record<string, string>; isDirty(): boolean };
+  draft?: { interval?: number; onDraft(values: Record<string, string | boolean>): Promise<void>; onDiscard?(info: { changed: boolean }): void } | null;
+}): Handle & { enter(target?: HTMLElement): void; check(): ObjectProblem[]; save(): Promise<void>; cancel(): void; discard(): void; saveDraft(): Promise<void>; values(): Record<string, string | boolean>; isDirty(): boolean };
 export function personHTML(name: string, options?: { size?: 'xs' | 'sm' | 'md'; label?: string; compact?: boolean }): string;
 export function avatarCat(name: string): number;
 export const STAGE_STATE_WORDS: Record<'todo' | 'current' | 'done' | 'blocked' | 'off', string>;

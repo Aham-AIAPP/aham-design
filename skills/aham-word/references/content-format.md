@@ -65,7 +65,7 @@
 
 图片找不到时，引擎在原位置印一条「配图状态」提示，写明缺哪几张，文档照常生成。
 
-生成前先检查内容：缺少必写的键（例如 `columns` 写成了 `header`）时报错，写明是第几章第几块和现有的键，不生成文件。必写的键：`paragraph`、`callout`、`quote` 的 `text`，`list`、`notes` 的 `items`，`table` 的 `columns` 和 `rows`，`figure` 的 `path`、`paths` 或 `svg`，`swimlane` 的 `steps`，`subheading` 的 `title`。
+生成前先检查内容：缺少必写的键（例如 `columns` 写成了 `header`）时报错，写明是第几章第几块和现有的键，不生成文件。必写的键：`paragraph`、`callout`、`quote` 的 `text`，`list`、`notes` 的 `items`，`table` 的 `columns` 和 `rows`，`figure` 的 `path`、`paths` 或 `svg`，`swimlane` 的 `steps`，`subheading` 的 `title`。列表项和泳道步骤写成对象时，文字写在 `text` 里。章的内容写在 `blocks` 里，`intro` 的文字写在 `text` 里。
 
 未识别的 `type` 印成一行「［待补充］」提示，业务技能可用 `register_block` 登记新类型。
 

@@ -17,7 +17,7 @@ import zipfile
 from xml.etree import ElementTree as ET
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
@@ -242,7 +242,7 @@ def set_svg_styler(styler: Callable[[str, dict[str, Any]], str] | None) -> None:
 # 一个数字只声明一次，正文和表格都引用同一处：\u007b\u007bfact:line_count\u007d\u007d。
 # 手抄的数字会各自漂移——架构图写 ×22、正文写 25 这种错能活过整个版本，就是因为
 # 同一个事实在文档里存在多份互不相干的副本。
-NUMERIC_FACT_REFERENCE = re.compile(r"\{\{\s*fact:([A-Za-z0-9_.\-]+)\s*\}\}")
+NUMERIC_FACT_REFERENCE = re.compile(r"\{\{\s*fact:\s*([^\s{}]+)\s*\}\}")
 _NUMERIC_FACTS: dict[str, str] = {}
 
 
@@ -313,8 +313,9 @@ MONEY_HEADER_MARKERS = ("金额", "单价", "总价", "税额")
 def display_money(value: Any) -> str:
     """Render a monetary projection with thousands separators and at least two decimals.
 
-    Only the visible text changes, never the number: a unit price such as
-    0.0035 keeps all its decimals.  Binary float noise (0.1 + 0.2) is dropped.
+    A number written with up to six decimals keeps them all, such as a unit
+    price of 0.0035.  A longer tail comes from a calculation (100 / 3): it is
+    rounded to two decimals, or to six below 1, and never down to zero.
     Callers that reconcile amounts strip the separators before comparing.
     """
     text = display_value(value)
@@ -322,14 +323,10 @@ def display_money(value: Any) -> str:
     if not re.fullmatch(r"-?\d+(?:\.\d+)?", stripped):
         return text
     number = Decimal(stripped)
-    try:
-        tidy = number.quantize(Decimal("0.000001"))
-    except InvalidOperation:
-        tidy = number
-    if abs(number - tidy) > abs(number) * Decimal("1e-9"):
-        tidy = number
-    places = max(2, -tidy.normalize().as_tuple().exponent)
-    return f"{tidy:,.{places}f}"
+    if -number.as_tuple().exponent > 6:
+        number = round(number, 2 if abs(number) >= 1 else 6) or number
+    places = max(2, -number.normalize().as_tuple().exponent)
+    return f"{number:,.{places}f}"
 
 
 def _write_two_route_fonts(rpr, family: str) -> None:
@@ -1712,7 +1709,7 @@ def add_named_bookmark(paragraph, name: str) -> None:
 
 # 表头里已经写明的单位：元、币种代码和符号，或括号里的万、亿。「含税」「13%」不是单位。
 _HEADER_HAS_UNIT = re.compile(
-    r"元|[$¥￥€£]|(?<![A-Za-z])(?:USD|CNY|RMB|EUR|HKD|JPY|GBP|TWD|KRW|SGD|AUD|CAD|CHF)(?![A-Za-z])|[（(][^（）()]*[万亿][^（）()]*[）)]"
+    r"元|[$¥￥€£]|(?<![A-Za-z])(?:USD|CNY|RMB|EUR|HKD|JPY|GBP|TWD|KRW|SGD|AUD|CAD|CHF)(?![A-Za-z])|[（(][^（）()]*[万亿](?=[）)，,、；;/\s])"
 )
 
 
@@ -1730,9 +1727,9 @@ def _add_key_value_table(doc: Document, block: dict[str, Any]) -> None:
     pairs = []
     for row in block.get("rows") or []:
         if isinstance(row, dict):
-            pairs.append((safe_text(row.get("label")), safe_text(row.get("value"))))
+            pairs.append((display_value(row.get("label")), display_value(row.get("value"))))
         else:
-            pairs.append((safe_text(row[0] if row else ""), safe_text(row[1] if len(row) > 1 else "")))
+            pairs.append((display_value(row[0] if row else ""), display_value(row[1] if len(row) > 1 else "")))
     if not pairs:
         return
     if block.get("caption"):
@@ -1837,7 +1834,7 @@ def add_table(doc: Document, block: dict[str, Any]) -> None:
     marks = table_marks(block, headers)
     widths = _normalize_widths(
         _decorated_headers(headers, marks), _requested, _current_body_width_cm(doc),
-        rows=_decorated_rows(rows, marks), density=density,
+        rows=_decorated_rows([[display_value(v) if isinstance(v, dict) else v for v in row] for row in rows], marks), density=density,
     )
     for hooks in _TABLE_HOOKS.values():
         if hooks.adjust_widths is not None:

@@ -82,7 +82,7 @@ export function initPalette({ root, groups, context, shell = false, accountItems
   }
   life.on(dialog, 'cancel', e => e.preventDefault());           // Esc goes through the layer stack
   life.on(dialog, 'click', e => { if (e.target === dialog) close(); });
-  life.keep(registerShortcut({ keys: 'mod+k', label: '打开命令面板', group: '通用', inDialog: true, when: () => dialog.open || !document.querySelector('dialog:modal'), run: () => (dialog.open ? close() : open()) }));
+  life.keep(registerShortcut({ keys: 'mod+k', label: '打开命令面板', group: '通用', inDialog: true, run: () => { if (dialog.open) close(); else if (!document.querySelector('dialog:modal')) open(); } }));
   function showShortcuts() { open({ label: '键盘快捷键', items: shortcutItems() }); }
   if (shell) life.keep(registerShortcut({ keys: '?', label: '查看键盘快捷键', group: '通用', run: showShortcuts }));
   life.keep(() => { release?.(); dialog.remove(); });

@@ -123,10 +123,16 @@ export function initObjectPage(root, { edit, footer, messages, validate = () => 
     edit?.focus({ preventScroll: true });
   }
   // What is typed while a save is on its way would be shown as saved but never sent, so nothing can be changed until it ends.
+  // inert and not disabled: a control the page itself disables during the save keeps that state. Rows drawn meanwhile are held too.
   function lock() {
-    const states = [...root.querySelectorAll('.wb-edit :is(input, select, textarea, button), button[data-edit-only], [data-edit-only] button'), save, cancel].map(el => [el, el.disabled]);
-    states.forEach(([el]) => { el.disabled = true; });
-    return () => states.forEach(([el, was]) => { el.disabled = was; });
+    const held = new Set();
+    const hold = () => root.querySelectorAll('.wb-edit, [data-edit-only]').forEach(el => { if (!el.inert && !el.contains(save)) { el.inert = true; held.add(el); } });
+    const watch = new MutationObserver(hold);
+    if ([...root.querySelectorAll('.wb-edit')].some(el => el.contains(document.activeElement))) document.activeElement.blur();
+    hold();
+    watch.observe(root, { childList: true, subtree: true });
+    save.disabled = true; cancel.disabled = true;
+    return () => { watch.disconnect(); held.forEach(el => { el.inert = false; }); save.disabled = false; cancel.disabled = false; };
   }
   async function doSave() {
     if (busy || mode() !== 'edit') return;

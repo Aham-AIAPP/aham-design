@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -28,7 +29,7 @@ REQUIRED_KEYS: dict[str, tuple[tuple[str, ...], ...]] = {
     "bullets": (("items",),), "list": (("items",),), "notes": (("items",),),
     "table": (("columns", "headers"), ("rows",)),
     "figure": (("path", "paths", "svg"),), "image": (("path", "paths", "svg"),),
-    "gallery": (("path", "paths", "svg"),), "svg": (("svg", "path"),),
+    "gallery": (("path", "paths", "svg"),), "svg": (("svg", "path", "paths"),),
     "swimlane": (("steps",),), "subheading": (("title",),),
 }
 
@@ -88,29 +89,56 @@ def _keys(value: dict[str, Any], *skip: str) -> str:
     return "、".join(str(key) for key in value if key not in skip) or "无"
 
 
+def _check_cell(cell: Any, where: str) -> None:
+    if isinstance(cell, dict) and not set(cell) & set(W.DISPLAY_KEYS) and not any("formula" in str(k).lower() for k in cell):
+        raise DocumentError(f"{where}有单元格取不到文字：写成文字，或用 text 键。现有的键：{_keys(cell)}")
+
+
 def _check_rows(block: dict[str, Any], where: str) -> None:
-    """表格里会变成空白或被丢掉的单元格。"""
+    """表格里会变成空白或被丢掉的单元格。业务技能在命名行里带的附加键不管。"""
     rows = block.get("rows")
     if not isinstance(rows, (list, tuple)):
         return
     if block.get("layout") == "key_value":
         for number, row in enumerate(rows, start=1):
-            if isinstance(row, dict) and not {"label", "value"} <= set(row):
-                raise DocumentError(f"{where}第 {number} 行要写 label 和 value。现有的键：{_keys(row)}")
-            if isinstance(row, (list, tuple)) and len(row) > 2:
-                raise DocumentError(f"{where}第 {number} 行有 {len(row)} 格，键值表每行只有标签和值两格")
+            at = f"{where}第 {number} 行"
+            if isinstance(row, dict):
+                if "label" not in row or ("value" not in row and len(row) > 1):
+                    raise DocumentError(f"{at}要写 label 和 value。现有的键：{_keys(row)}")
+                cells = [row["label"], row.get("value")]
+            else:
+                cells = list(row) if isinstance(row, (list, tuple)) else [row]
+                if len(cells) > 2:
+                    raise DocumentError(f"{at}有 {len(cells)} 格，键值表每行只有标签和值两格")
+            for cell in cells:
+                _check_cell(cell, at)
         return
+    if W.has_table_hooks():
+        return  # 行和单元格由登记的扩展点自己画
     headers = [W.safe_text(value) for value in block.get("columns", block.get("headers")) or []]
+    named = [{W.safe_text(key): value for key, value in row.items()} for row in rows if isinstance(row, dict)]
+    # 个别行少一列是留空；所有命名行都没有这一列、又多出别的键，是列名写错了。
+    lost = [h for h in headers if named and not any(h in row for row in named)]
+    extra = list(dict.fromkeys(key for row in named for key in row if key not in headers))
+    if lost and extra:
+        raise DocumentError(f"{where}的命名行里没有「{'」「'.join(lost)}」列，多出没有对应表头的键：{'、'.join(extra)}")
     for number, row in enumerate(rows, start=1):
-        if isinstance(row, dict) and not W.has_table_hooks():
-            # 登记了表格扩展点时，命名行可以带单元格以外的键。
-            named = {W.safe_text(key) for key in row}
-            lost, extra = [h for h in headers if h not in named], [k for k in row if W.safe_text(k) not in headers]
-            if lost and extra:
-                raise DocumentError(f"{where}第 {number} 行没有「{'」「'.join(lost)}」列，多出没有对应表头的键：{'、'.join(map(str, extra))}")
-        for cell in row.values() if isinstance(row, dict) else row if isinstance(row, (list, tuple)) else ():
-            if isinstance(cell, dict) and not set(cell) & set(W.DISPLAY_KEYS) and not any("formula" in str(k).lower() for k in cell):
-                raise DocumentError(f"{where}第 {number} 行有单元格取不到文字：写成文字，或用 text 键。现有的键：{_keys(cell)}")
+        if isinstance(row, dict):
+            row = [value for key, value in row.items() if W.safe_text(key) in headers]
+        for cell in row if isinstance(row, (list, tuple)) else ():
+            _check_cell(cell, f"{where}第 {number} 行")
+
+
+def _check_items(block: dict[str, Any], kind: str, where: str) -> None:
+    """列表项和泳道步骤写成对象时，文字要在 text 里。"""
+    unit = {"list": "项", "bullets": "项", "swimlane": "步"}.get(kind)
+    for number, item in enumerate(block.get("steps" if kind == "swimlane" else "items") or [] if unit else [], start=1):
+        if isinstance(item, dict) and "text" not in item:
+            raise DocumentError(f"{where}第 {number} {unit}缺少 text。现有的键：{_keys(item)}")
+
+
+# 一章没有 blocks 时，正文多半写进了这些键。其他键是业务技能自己的数据，不管。
+MISPLACED_KEYS = ("content", "contents", "text", "body", "paragraphs", "items", "sections")
 
 
 def _check_chapters(chapters: Any, parent: str = "") -> None:
@@ -122,8 +150,7 @@ def _check_chapters(chapters: Any, parent: str = "") -> None:
         where = f"{parent}第 {index} 章「{chapter.get('title', '')}」"
         blocks, below = chapter.get("blocks"), chapter.get("chapters") or chapter.get("children")
         if blocks is None and not below:
-            lost = [key for key, value in chapter.items() if isinstance(value, (list, dict)) and value and key not in {"chapters", "children"}]
-            if lost:
+            if any(chapter.get(key) for key in MISPLACED_KEYS):
                 raise DocumentError(f"{where}没有 blocks，内容要写在 blocks 里。现有的键：{_keys(chapter)}")
         for number, block in enumerate(blocks or [], start=1):
             if not isinstance(block, dict):
@@ -138,6 +165,7 @@ def _check_chapters(chapters: Any, parent: str = "") -> None:
                 raise DocumentError(f"{at}缺少 {'、'.join(missing)}。现有的键：{_keys(block, 'type')}")
             if kind == "table":
                 _check_rows(block, at)
+            _check_items(block, kind, at)
         if below:
             _check_chapters(below, where)
 
@@ -157,10 +185,13 @@ def check_content(content: dict[str, Any]) -> None:
     """生成前检查：键名写错、引用了没声明的数字时报错，不生成缺内容的文件。"""
     if "chapters" not in content:
         raise DocumentError(f"缺少 chapters。现有的键：{_keys(content)}")
+    intro = content.get("intro")
+    if intro and not (isinstance(intro, dict) and "text" in intro):
+        raise DocumentError(f"intro 要写成对象，文字写在 text 里。现有的键：{_keys(intro) if isinstance(intro, dict) else '无'}")
     _check_chapters(content["chapters"] or [])
     declared = W.numeric_fact_values(content)
     used = {name for text in _texts({k: v for k, v in content.items() if k != "numeric_facts"})
-            for name in W.NUMERIC_FACT_REFERENCE.findall(text)}
+            for name in map(str.strip, re.findall(r"\{\{\s*fact:([^{}]*)\}\}", text))}
     unknown = sorted(used - set(declared))
     if unknown:
         raise DocumentError(f"引用了没有声明的数字事实：{'、'.join(unknown)}。在 numeric_facts 里补上，或改对编号")
