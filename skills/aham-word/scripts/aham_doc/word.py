@@ -17,6 +17,7 @@ import zipfile
 from xml.etree import ElementTree as ET
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
@@ -51,8 +52,10 @@ __all__ = [
     # 扩展点
     "TableHooks", "TableRowContext", "prepare_table_cell", "table_row_bottom", "set_cell_fill", "register_block", "register_table_hooks", "set_svg_rasterizer", "set_svg_styler",
     # 文字与取值
-    "numeric_fact_values", "set_numeric_facts", "safe_text", "display_value", "display_money",
-    "MONEY_HEADER_MARKERS", "money_header", "normalized_table_rows",
+    "NUMERIC_FACT_REFERENCE", "numeric_fact_values", "set_numeric_facts", "safe_text",
+    "DISPLAY_KEYS", "display_value", "display_money",
+    "MONEY_HEADER_MARKERS", "money_header", "normalized_table_rows", "has_table_hooks",
+    "missing_pictures", "missing_picture_note",
     # 参与方、泳道与表格标记
     "configure_parties", "party_color", "lane_names", "swimlane_steps", "table_marks",
     # 文档与章节
@@ -216,6 +219,11 @@ def register_table_hooks(name: str, hooks: TableHooks) -> None:
     _TABLE_HOOKS[name] = hooks
 
 
+def has_table_hooks() -> bool:
+    """有没有业务技能登记过表格扩展点。"""
+    return bool(_TABLE_HOOKS)
+
+
 def set_svg_rasterizer(rasterizer: Callable[[Path, Path], Path | None] | None) -> None:
     """传入 SVG 转 PNG 的函数：rasterizer(源 SVG, 目标 PNG)，失败时返回 None。"""
     global _SVG_RASTERIZER
@@ -234,7 +242,7 @@ def set_svg_styler(styler: Callable[[str, dict[str, Any]], str] | None) -> None:
 # 一个数字只声明一次，正文和表格都引用同一处：\u007b\u007bfact:line_count\u007d\u007d。
 # 手抄的数字会各自漂移——架构图写 ×22、正文写 25 这种错能活过整个版本，就是因为
 # 同一个事实在文档里存在多份互不相干的副本。
-NUMERIC_FACT_REFERENCE = re.compile(r"\{\{\s*fact:([A-Za-z0-9_.\-]+)\s*\}\}")
+NUMERIC_FACT_REFERENCE = re.compile(r"\{\{\s*fact:\s*([^\s{}]+)\s*\}\}")
 _NUMERIC_FACTS: dict[str, str] = {}
 
 
@@ -285,10 +293,14 @@ def safe_text(value: Any) -> str:
 _CJK_PUNCT = bool(layout_rule("cjk_punctuation").get("normalize_halfwidth_in_cjk"))
 
 
+# 单元格写成对象时，按次序取第一个有值的键。text 是网页内容里标签单元格的写法。
+DISPLAY_KEYS = ("display", "display_value", "value", "cached_value", "result", "text")
+
+
 def display_value(value: Any) -> str:
     """Use a cached/display value in Word; never expose an Excel formula object."""
     if isinstance(value, dict):
-        for key in ("display", "display_value", "value", "cached_value", "result"):
+        for key in DISPLAY_KEYS:
             if key in value and value[key] is not None:
                 return safe_text(value[key])
         return ""
@@ -299,20 +311,22 @@ MONEY_HEADER_MARKERS = ("金额", "单价", "总价", "税额")
 
 
 def display_money(value: Any) -> str:
-    """Render a monetary projection with thousands separators and two decimals.
+    """Render a monetary projection with thousands separators and at least two decimals.
 
-    Only the visible text changes; callers that reconcile amounts strip the
-    separators before comparing.
+    A number written with up to six decimals keeps them all, such as a unit
+    price of 0.0035.  A longer tail comes from a calculation (100 / 3): it is
+    rounded to two decimals, or to six below 1, and never down to zero.
+    Callers that reconcile amounts strip the separators before comparing.
     """
     text = display_value(value)
     stripped = text.strip().replace(",", "").replace("，", "")
     if not re.fullmatch(r"-?\d+(?:\.\d+)?", stripped):
         return text
-    try:
-        number = float(stripped)
-    except ValueError:
-        return text
-    return f"{number:,.2f}"
+    number = Decimal(stripped)
+    if -number.as_tuple().exponent > 6:
+        number = round(number, 2 if abs(number) >= 1 else 6) or number
+    places = max(2, -number.normalize().as_tuple().exponent)
+    return f"{number:,.{places}f}"
 
 
 def _write_two_route_fonts(rpr, family: str) -> None:
@@ -1666,7 +1680,9 @@ def normalized_table_rows(headers: list[str], raw_rows: Any) -> list[list[Any]]:
     expected = len(headers)
     for row_index, values in enumerate(raw_rows, start=1):
         if isinstance(values, dict):
-            rows.append([values.get(header, "") for header in headers])
+            # 表头已经规范化过标点，键也按同一写法比对。
+            named = {safe_text(key): value for key, value in values.items()}
+            rows.append([named.get(header, "") for header in headers])
             continue
         if not isinstance(values, (list, tuple)):
             raise ValueError(f"Word 表格第{row_index}行必须为数组或命名对象")
@@ -1691,10 +1707,17 @@ def add_named_bookmark(paragraph, name: str) -> None:
     paragraph._p.append(end)
 
 
+# 表头里已经写明的单位：元、币种代码和符号，或括号里的万、亿。「含税」「13%」不是单位。
+_HEADER_HAS_UNIT = re.compile(
+    r"元|[$¥￥€£]|(?<![A-Za-z])(?:USD|CNY|RMB|EUR|HKD|JPY|GBP|TWD|KRW|SGD|AUD|CAD|CHF)(?![A-Za-z])|[（(][^（）()]*[万亿](?=[）)，,、；;/\s])"
+)
+
+
 def money_header(header: str) -> str:
-    """版面规则 amount_unit：金额列表头写明单位，单元格只放数字。"""
+    """版面规则 amount_unit：金额列表头写明单位，单元格只放数字。已经写了单位的不再补。"""
     suffix = _AMOUNT_UNIT.get("header_suffix", "")
-    if _AMOUNT_UNIT.get("in_header") and suffix and any(m in header for m in MONEY_HEADER_MARKERS) and "元" not in header:
+    if (_AMOUNT_UNIT.get("in_header") and suffix and any(m in header for m in MONEY_HEADER_MARKERS)
+            and not _HEADER_HAS_UNIT.search(header)):
         return header + suffix
     return header
 
@@ -1704,9 +1727,9 @@ def _add_key_value_table(doc: Document, block: dict[str, Any]) -> None:
     pairs = []
     for row in block.get("rows") or []:
         if isinstance(row, dict):
-            pairs.append((safe_text(row.get("label")), safe_text(row.get("value"))))
+            pairs.append((display_value(row.get("label")), display_value(row.get("value"))))
         else:
-            pairs.append((safe_text(row[0] if row else ""), safe_text(row[1] if len(row) > 1 else "")))
+            pairs.append((display_value(row[0] if row else ""), display_value(row[1] if len(row) > 1 else "")))
     if not pairs:
         return
     if block.get("caption"):
@@ -1740,6 +1763,16 @@ def _add_key_value_table(doc: Document, block: dict[str, Any]) -> None:
                 ppr = p._p.get_or_add_pPr()
                 if ppr.find(qn("w:keepNext")) is None:
                     set_property_child(ppr, OxmlElement("w:keepNext"))
+    _add_block_note(doc, block)
+
+
+def _add_block_note(doc: Document, block: dict[str, Any]) -> None:
+    """表格和泳道图下方的一句注。"""
+    if block.get("note"):
+        p = doc.add_paragraph(style="Quote Note")
+        p.paragraph_format.space_before = Pt(_lw("notes.block_note_space_before_pt"))
+        p.paragraph_format.space_after = Pt(_lw("notes.block_note_space_after_pt"))
+        p.add_run(safe_text(block["note"]))
 
 
 def prepare_table_cell(context: TableRowContext, cell, col_index: int, *,
@@ -1801,7 +1834,7 @@ def add_table(doc: Document, block: dict[str, Any]) -> None:
     marks = table_marks(block, headers)
     widths = _normalize_widths(
         _decorated_headers(headers, marks), _requested, _current_body_width_cm(doc),
-        rows=_decorated_rows(rows, marks), density=density,
+        rows=_decorated_rows([[display_value(v) if isinstance(v, dict) else v for v in row] for row in rows], marks), density=density,
     )
     for hooks in _TABLE_HOOKS.values():
         if hooks.adjust_widths is not None:
@@ -1890,11 +1923,7 @@ def add_table(doc: Document, block: dict[str, Any]) -> None:
                 if ppr.find(qn("w:keepNext")) is None:
                     set_property_child(ppr, OxmlElement("w:keepNext"))
 
-    if block.get("note"):
-        p = doc.add_paragraph(style="Quote Note")
-        p.paragraph_format.space_before = Pt(_lw("notes.block_note_space_before_pt"))
-        p.paragraph_format.space_after = Pt(_lw("notes.block_note_space_after_pt"))
-        p.add_run(safe_text(block["note"]))
+    _add_block_note(doc, block)
 
 
 SVG_BLIP_URI = "{96DAC541-7B7A-43D3-8B79-37D633B846F1}"
@@ -1946,6 +1975,15 @@ def _svg_figure_assets(block: dict[str, Any], base_dir: Path) -> tuple[bytes, Pa
     return svg_text.encode("utf-8"), png
 
 
+def missing_pictures(paths: list[Any], base_dir: Path) -> list[Any]:
+    """找不到的图片，按内容里的写法返回。"""
+    return [path for path in paths if path and not (Path(base_dir) / path).exists()]
+
+
+def missing_picture_note(missing: list[Any]) -> str:
+    return f"［待补充］缺 {len(missing)} 张图片：{'、'.join(str(path) for path in missing)}。正式对客前需补齐或移除。"
+
+
 def _add_figure(doc: Document, block: dict[str, Any], base_dir: Path) -> None:
     svg_assets = None
     if block.get("svg"):
@@ -1954,11 +1992,13 @@ def _add_figure(doc: Document, block: dict[str, Any], base_dir: Path) -> None:
             add_lead(doc, "配图状态", "［待补充］未找到流程图 SVG 或无法生成 PNG 备用图，正式对客前需补齐或移除该图。", color=LINE)
             return
     paths = [svg_assets[1]] if svg_assets else (block.get("paths") or [block.get("path")])
-    paths = [Path(path) if Path(path).is_absolute() else base_dir / path for path in paths if path]
-    paths = [path for path in paths if path.exists()]
+    missing = missing_pictures(paths, base_dir)
+    paths = [base_dir / path for path in paths if path and path not in missing]
     if not paths:
         add_lead(doc, "配图状态", "［待补充］未找到指定图片，正式对客前需补齐或移除该图。", color=LINE)
         return
+    if missing:
+        add_lead(doc, "配图状态", missing_picture_note(missing), color=LINE)
 
     if len(paths) == 1:
         p = doc.add_paragraph()
@@ -2019,6 +2059,8 @@ def swimlane_steps(block: dict[str, Any]) -> list[tuple[int, str, str]]:
         lane = _PARTIES.get(safe_text(party).strip())
         if not lane:
             raise ValueError(f"泳道图第 {index} 步的执行方「{party}」没有在 parties 里登记")
+        if lane in _NO_LANE:
+            raise ValueError(f"泳道图第 {index} 步的执行方「{party}」设了 lane: false，没有泳道可画：去掉 lane: false，或换一个执行方")
         steps.append((lane, safe_text(role), safe_text(text)))
     if not steps:
         raise ValueError("泳道图没有步骤")
@@ -2125,11 +2167,7 @@ def _add_swimlane(doc: Document, block: dict[str, Any]) -> None:
                 ppr = paragraph.get_or_add_pPr()
                 if ppr.find(qn("w:keepNext")) is None:
                     set_property_child(ppr, OxmlElement("w:keepNext"))
-    if block.get("note"):
-        note = doc.add_paragraph(style="Quote Note")
-        note.paragraph_format.space_before = Pt(_lw("notes.block_note_space_before_pt"))
-        note.paragraph_format.space_after = Pt(_lw("notes.block_note_space_after_pt"))
-        note.add_run(safe_text(block["note"]))
+    _add_block_note(doc, block)
 
 
 def _add_quote(doc: Document, block: dict[str, Any]) -> None:

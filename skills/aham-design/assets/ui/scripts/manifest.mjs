@@ -4,6 +4,7 @@
 //   node scripts/manifest.mjs --verify aham-manifest.json --dir static/aham   使用方核对自己那份文件，有缺失或不同时退出码 1
 //   node scripts/manifest.mjs --diff 上一份.json                              和现在比较，有不兼容时退出码 1
 // 摘要按 LF 换行计算，Windows 上检出成 CRLF 也能对上。
+// 提交号只在规范自己的仓库里写。装好的插件、拷进别的仓库的副本查不到提交号，写 null，用版本号和文件摘要辨认。
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {existsSync, readFileSync, readdirSync, statSync, writeFileSync} from 'node:fs';
@@ -22,9 +23,10 @@ export async function manifest(consumer) {
   const {studioVars} = await import('./studio-vars.mjs'), {tokensPath} = await import('./tokens.mjs'), {version, vars} = studioVars(), pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')), aham = await import('../aham.js');
   const files = ['aham.css', 'aham.js', 'aham.d.ts', ...walk(join(root, 'assets')).map(f => `assets/${f}`)];
   const components = readdirSync(join(root, 'components')).filter(f => !/^(index|schema)\.json$/.test(f)).sort().map(f => [f.replace('.json', ''), {contract: JSON.parse(readFileSync(join(root, 'components', f), 'utf8')).schemaVersion, sha256: digest(join(root, 'components', f))}]);
+  const own = git('rev-parse', '--show-prefix') === 'skills/aham-design/assets/ui/';
   return {
     format: FORMAT, name: pkg.name, version, license: pkg.license,
-    source: {commit: git('rev-parse', 'HEAD'), clean: git('status', '--porcelain', '--', '.', tokensPath()) === ''},
+    source: own ? {commit: git('rev-parse', 'HEAD'), clean: git('status', '--porcelain', '--', '.', tokensPath()) === ''} : {commit: null, clean: null},
     compatible: {contracts: [...new Set(components.map(c => c[1].contract))].sort(), node: pkg.engines.node},
     consumers: consumer ? [consumer] : [],
     interfaces: Object.keys(aham).sort(),

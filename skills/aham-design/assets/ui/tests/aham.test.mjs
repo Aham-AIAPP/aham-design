@@ -148,3 +148,12 @@ test('stage icon: state, pie share and spoken label (rules/3-控件.md 3.15)', (
   assert.ok(stageIconHTML({ state: 'bogus' }).includes('data-state="todo"'));
   assert.ok(!stageIconHTML({ state: 'done' }).includes('wb-stage-pie'));
 });
+
+test('CSV keeps negative numbers as numbers and still guards formulas', async () => {
+  const {toCSV} = await import('../aham.js');
+  const line = v => toCSV([{ v }], [{ key: 'v', label: '值' }]).split('\r\n')[1];
+  assert.equal(line(-1200), '-1200');
+  assert.equal(line('-1200.50'), '-1200.50');
+  assert.equal(line('-1,200.50'), '"-1,200.50"');
+  for (const v of ['=1+1', '-1+1', '-cmd', '@SUM(A1)', '+8613800000000', '\t=1']) assert.equal(line(v)[0], "'", v);
+});

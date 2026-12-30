@@ -23,7 +23,7 @@ sys.path.insert(0, str(SKILL / "scripts"))
 sys.path.insert(0, str(REPO / "scripts"))
 
 import aham_doc  # noqa: E402
-from aham_doc import blocks, brand, document, text, tokens  # noqa: E402
+from aham_doc import blocks, brand, document, docx_widths, preview, text, tokens  # noqa: E402
 from aham_doc import word as W  # noqa: E402
 from aham_doc.paths import layout_rule, writing_rules  # noqa: E402
 
@@ -287,6 +287,153 @@ class TableHookTests(unittest.TestCase):
             {"type": "notes", "items": ["标签：第一条"]}]}]}
         xml = _document_xml(_build(content))
         self.assertIn(">说明<", xml)
+
+
+class MoneyTests(unittest.TestCase):
+    """金额列只改显示方式，不改数字。"""
+
+    def test_more_than_two_decimals_are_kept(self):
+        cases = {"0.0035": "0.0035", 0.125: "0.125", "2.675": "2.675", "-1234.5678": "-1,234.5678",
+                 780800: "780,800.00", "1,200.5": "1,200.50", 0: "0.00", "面议": "面议", "": ""}
+        for value, shown in cases.items():
+            self.assertEqual(W.display_money(value), shown, value)
+
+    def test_float_noise_is_not_shown(self):
+        cases = {0.1 + 0.2: "0.30", "38400.000000000004": "38,400.00", 100 / 3: "33.33", 780800 / 1.13 * 0.13: "89,826.55",
+                 1 / 81: "0.012346", "0.00000012": "0.00000012"}
+        for value, shown in cases.items():
+            self.assertEqual(W.display_money(value), shown, value)
+
+    def test_header_unit_is_added_once(self):
+        cases = {"单价": "单价（元）", "金额（元）": "金额（元）", "金额（万）": "金额（万）", "单价（USD）": "单价（USD）",
+                 "金额(亿)": "金额(亿)", "金额（万，含税）": "金额（万，含税）", "合同金额（万科项目）": "合同金额（万科项目）（元）", "单价（$/kg）": "单价（$/kg）", "金额（含税）": "金额（含税）（元）",
+                 "税额（13%）": "税额（13%）（元）", "万达项目金额": "万达项目金额（元）", "数量": "数量"}
+        for header, shown in cases.items():
+            self.assertEqual(W.money_header(header), shown)
+
+
+class ContentCheckTests(unittest.TestCase):
+    """内容写错时在生成前报错，不生成缺内容的文件。"""
+
+    def content(self, *blocks, **extra):
+        return {"meta": BASE_META, "chapters": [{"title": "范围", "blocks": list(blocks)}], **extra}
+
+    def fails(self, content, *words):
+        with self.assertRaises(ValueError) as caught:
+            _build(content)
+        with self.assertRaises(ValueError):
+            preview.build_preview(content, Path("."))
+        for word in words:
+            self.assertIn(word, str(caught.exception))
+
+    def test_misspelled_content_keys(self):
+        self.fails(self.content({"text": "正文"}, {"type": "table", "header": ["甲"], "content": [["乙"]]}),
+                   "第 1 章「范围」第 2 块（table）", "columns", "rows", "header", "content")
+        self.fails(self.content({"type": "paragraph", "content": "正文"}), "text", "content")
+        self.fails(self.content({"type": "list", "item": ["甲"]}), "items", "item")
+        self.fails(self.content({"type": "callout", "body": "提示"}), "text", "body")
+        self.fails(self.content({"type": "figure", "file": "a.png"}), "path", "file")
+        self.fails(self.content({"type": "notes", "notes": ["甲"]}), "items")
+        self.fails(self.content("正文"), "第 1 块")
+        self.fails({"meta": BASE_META, "chapters": [{"title": "范围", "content": [{"text": "正文"}]}]}, "blocks", "content")
+        self.fails({"meta": BASE_META, "chapters": [{"title": "范围", "text": "整章正文"}]}, "blocks", "text")
+        self.fails({"meta": BASE_META, "sections": []}, "chapters")
+        self.fails(self.content({"text": "正文"}, intro={"label": "用途", "content": "提示"}), "intro", "text", "content")
+        self.fails(self.content({"type": "list", "items": ["甲", {"content": "乙"}]}), "第 2 项", "text", "content")
+        self.fails(self.content({"type": "swimlane", "steps": [{"party": "甲方", "action": "提交"}]}, parties=["甲方"]), "第 1 步", "text", "action")
+
+    def test_nested_chapters_are_checked(self):
+        inner = {"title": "下级", "blocks": [{"type": "quote", "content": "引语"}]}
+        self.fails({"meta": BASE_META, "chapters": [{"title": "上级", "chapters": [inner]}]}, "「下级」")
+
+    def test_table_cells_that_would_be_blank(self):
+        self.fails(self.content({"type": "table", "columns": ["甲", "乙"], "rows": [{"甲": "1", "已": "2"}]}), "「乙」", "已")
+        self.fails(self.content({"type": "table", "columns": ["甲"], "rows": [[{"label": "完成"}]]}), "第 1 行", "label")
+        for row in (["标签", "值", "第三格"], {"name": "标签", "value": "值"}, ["日期", {"label": "今天"}]):
+            self.fails(self.content({"type": "table", "layout": "key_value", "rows": [["头", "行"], row]}), "第 2 行")
+
+    def test_extra_data_for_business_skills_is_accepted(self):
+        """业务技能在命名行、章节和单元格里带自己的数据，通用引擎不拦。"""
+        content = self.content({"type": "table", "columns": ["甲", "乙"], "rows": [
+            {"甲": "1", "乙": "2", "source": {"id": "S1"}}, {"甲": "3", "source": {"id": "S2"}}]})
+        content["chapters"].append({"title": "只有标题的章", "source_ids": ["S1"]})
+        self.assertIn("只有标题的章", _document_xml(_build(content)))
+        preview.build_preview(content, Path("."))
+        W.register_table_hooks("merge", W.TableHooks())
+        self.addCleanup(W._TABLE_HOOKS.clear)
+        _build(self.content({"type": "table", "columns": ["甲", "乙"], "rows": [[{"merge_label": "小计"}, ""]]}))
+
+    def test_unknown_fact(self):
+        self.fails(self.content({"text": "共 {{fact:lines}} 条"}, numeric_facts=[{"id": "line", "value": 3}]), "lines")
+        xml = _document_xml(_build(self.content({"text": "共 {{fact:lines}} 条"}, numeric_facts=[{"id": "lines", "value": 3}])))
+        self.assertIn("共 3 条", xml)
+        self.fails(self.content({"text": "共 {{fact:行数}} 条"}), "行数")
+        xml = _document_xml(_build(self.content({"text": "共 {{ fact: 行数 }} 条"}, numeric_facts=[{"id": "行数", "value": 5}])))
+        self.assertIn("共 5 条", xml)
+
+    def test_swimlane_step_without_a_lane(self):
+        parties = [{"name": "甲方"}, {"name": "第三方", "lane": False}]
+        self.fails(self.content({"type": "swimlane", "steps": [["甲方", "", "提交"], ["第三方", "", "盖章"]]}, parties=parties),
+                   "第 2 步", "第三方", "lane")
+
+    def test_valid_forms_still_build(self):
+        blocks = [{"type": "table", "columns": ["甲", "乙"], "rows": []},
+                  {"type": "table", "headers": ["甲", "乙"], "rows": [{"甲": "1", "乙": "2"}, ["3", {"tag": "solid", "text": "已完成"}]]},
+                  {"type": "table", "columns": ["甲"], "rows": [[{"formula": "=A1"}]]},
+                  {"type": "table", "layout": "key_value", "rows": [["标签", "值"], {"label": "日期", "value": {"text": "对象写法"}}, {"label": "待填"}], "note": "键值表的注"},
+                  {"type": "svg", "paths": ["没有.png"]},
+                  {"type": "text", "text": ""}, {"type": "page_break"}, {"type": "spacer"}]
+        content = self.content(*blocks)
+        content["chapters"].append({"title": "只有标题的章"})
+        xml = _document_xml(_build(content))
+        for shown in ("已完成", "键值表的注", "只有标题的章", ">对象写法<"):
+            self.assertIn(shown, xml)
+        page = preview.build_preview(content, Path("."))
+        self.assertIn("已完成", page)
+        self.assertIn("键值表的注", page)
+
+
+class FigureTests(unittest.TestCase):
+    PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c4944415408d763f8cfc0"
+                        "00000301010018dd8db00000000049454e44ae426082")
+
+    def test_missing_picture_in_a_row_is_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "a.png").write_bytes(self.PNG)
+            content = {"meta": BASE_META, "chapters": [{"title": "范围", "blocks": [
+                {"type": "gallery", "paths": ["a.png", "少了的图.png"], "caption": "现场"}]}]}
+            xml = _document_xml(document.build_document(content, Path(tmp) / "t.docx", Path(tmp)))
+            page = preview.build_preview(content, Path(tmp))
+        for shown in (xml, page):
+            self.assertIn("［待补充］", shown)
+            self.assertIn("少了的图.png", shown)
+        self.assertIn("<pic:pic", xml)
+
+
+class WidthTests(unittest.TestCase):
+    def test_table_stays_inside_the_page(self):
+        long_id, url = "A" * 60, "https://example.com/" + "abcdef0123456789" * 6
+        cases = [(["编号", "网址"], [[long_id, url]]),
+                 ([f"编号{i}" for i in range(12)], [[f"REQ-REG-{i:06d}-A" for i in range(12)]]),
+                 (["序号", "型号", "说明"], [["1", long_id, "整机含安装和调试，按现场条件分两次进场"]])]
+        for headers, rows in cases:
+            widths = docx_widths.auto_widths(headers, rows, 16.0)
+            self.assertLessEqual(sum(widths), 16.0 + len(headers) * 0.001 + 1e-6, headers)
+            self.assertGreater(min(widths), 0.9, headers)
+        # 只压缩放不下的长列，短列照常。
+        self.assertAlmostEqual(widths[0], docx_widths.auto_widths(["序号", "型号", "说明"], [["1", "TA8218", rows[0][2]]], 16.0)[0], places=2)
+
+    def test_object_cells_are_measured_by_their_text(self):
+        def grid(cell):
+            xml = _document_xml(_build({"meta": BASE_META, "chapters": [{"title": "范围", "blocks": [
+                {"type": "table", "columns": ["状态", "说明"], "rows": [[cell, "整机含安装和调试，按现场条件分两次进场"]]}]}]}))
+            return re.findall(r'<w:gridCol w:w="(\d+)"', xml)
+        self.assertEqual(grid({"tag": "solid", "text": "完成"}), grid("完成"))
+
+    def test_widths_that_already_fit_do_not_change(self):
+        headers = ["编号", "本项目应用说明", "数量"]
+        rows = [["REQ-REG-001", "按厂商授权范围安装，现场调试两次，交付后保留记录", "12"]] * 3
+        self.assertEqual(docx_widths.auto_widths(headers, rows, 16.0), [2.778, 12.023, 1.2])
 
 
 class DocumentTests(unittest.TestCase):

@@ -3,6 +3,7 @@
 // keys: 'mod+k' (⌘ on macOS, Ctrl elsewhere), 'shift+/', 'c', or a sequence 'g l' (press g, then l within 1s).
 // Single-key shortcuts never fire while typing in a field or while an IME is composing; mod+ shortcuts do.
 // external: true lists a key handled elsewhere (list keys, Esc) in the help without dispatching it here.
+// While a modal dialog is open only shortcuts with inDialog: true run; the page behind it does not react.
 const shortcuts = [];
 // Single-character shortcuts (no ⌘ / Ctrl / Alt) can be switched off (WCAG 2.1.4); the choice is kept in this browser.
 const SINGLE_KEY_STORE = 'aham-ui:workbench:single-key';
@@ -43,6 +44,7 @@ if (typeof document !== 'undefined') document.addEventListener('keydown', e => {
   const live = shortcuts.filter(s => !s.external && (singleKeys || !characterOnly(s.keys)));
   const hit = live.find(s => s.keys === seq && s.when(e)) || (pending ? live.find(s => s.keys === step && s.when(e)) : null);
   const modded = step.startsWith('mod+');
+  if (!hit?.inDialog && document.querySelector('dialog:modal')) { if (hit && modded) e.preventDefault(); pending = null; return; }
   if (hit && (!typing || modded)) { e.preventDefault(); pending = null; hit.run(e); return; }
   if (!typing && !modded && live.some(s => s.keys.startsWith(`${step} `) && s.when(e))) {
     pending = step;

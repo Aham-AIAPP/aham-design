@@ -1,11 +1,11 @@
 // ── Export (rules/4-页面.md 4.10) ────────────────────────────────────────────
 // Rows to CSV with the columns, order and headings the user sees. A UTF-8 byte order mark lets Excel read Chinese.
 // columns: [{ key, label, value?(row) }]. Cells that start with = + - @ get a leading apostrophe so a spreadsheet
-// does not run them as formulas.
+// does not run them as formulas. Negative numbers are left alone, or the spreadsheet could not add them up.
 export function toCSV(rows, columns) {
   const cell = v => {
     let t = v == null ? '' : String(v);
-    if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`;
+    if (/^[=+\-@\t\r]/.test(t) && !/^-\d[\d,]*(?:\.\d+)?$/.test(t)) t = `'${t}`;
     return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
   };
   const lines = [columns.map(c => cell(c.label)).join(','), ...rows.map(r => columns.map(c => cell(c.value ? c.value(r) : r[c.key])).join(','))];

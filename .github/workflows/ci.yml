@@ -111,6 +111,13 @@ jobs:
       - name: 设计实验室和规则反例
         working-directory: ${{ env.UI_DIR }}
         run: npm run test:studio
+      - name: PPT 导出用例
+        run: |
+          cd "$PPT_DIR"
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          cd "$GITHUB_WORKSPACE"
+          python3 -m unittest tests.test_ppt_engine -v
       - name: 挤压测试
         working-directory: ${{ env.UI_DIR }}
         run: |
