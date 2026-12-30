@@ -10,7 +10,8 @@
 //   footer    the footer toolbar .wb-doc-foot with [data-action=save], [data-action=cancel] and an empty .wb-msg-btn
 //   messages  a .wb-popover panel; the list of problems is rendered into it
 //   validate  root => [{ control, message, severity: 'error' | 'warning' }]; errors block saving, warnings do not
-//   onSave    values => Promise; values maps each control's name to its value
+//   onSave    values => result or Promise; values maps each control's name to its value. false or a rejection keeps
+//             edit mode; anything else, nothing included, is a success. Controls and row buttons are locked meanwhile
 //   canEdit   () => boolean; false while the document's status does not allow changes (submitted, released, voided)
 //   changed   () => boolean; extra changes the controls cannot show, such as a line added or removed
 //   draft     { interval = 20000, onDraft(values) → Promise, onDiscard({ changed }) }: autosave while editing. The footer's
@@ -121,23 +122,33 @@ export function initObjectPage(root, { edit, footer, messages, validate = () => 
     root.dataset.mode = 'read';
     edit?.focus({ preventScroll: true });
   }
+  // What is typed while a save is on its way would be shown as saved but never sent, so nothing can be changed until it ends.
+  function lock() {
+    const states = [...root.querySelectorAll('.wb-edit :is(input, select, textarea, button), button[data-edit-only], [data-edit-only] button'), save, cancel].map(el => [el, el.disabled]);
+    states.forEach(([el]) => { el.disabled = true; });
+    return () => states.forEach(([el, was]) => { el.disabled = was; });
+  }
   async function doSave() {
     if (busy || mode() !== 'edit') return;
     problems = validate(root) || [];
     showStates(problems);
     if (problems.some(p => p.severity === 'error')) { openMessages(); return; }
     busy = true;
-    save.setAttribute('aria-busy', 'true'); save.disabled = true; cancel.disabled = true;
+    const at = document.activeElement, failed = '保存失败，改动还在，可以再试一次';
+    // A radio group gives its checked value under the group's name; a checkbox gives true or false.
+    const sent = values(), unlock = lock();
+    save.setAttribute('aria-busy', 'true');
     try {
-      // A radio group gives its checked value under the group's name; a checkbox gives true or false.
-      await onSave(values());
+      if (await onSave(sent) === false) throw new Error(failed);
       leave(false);
       toast(saved);
     } catch (err) {
-      toast(err?.message || '保存失败，改动还在，可以再试一次');
+      toast(err?.message || failed);
     } finally {
       busy = false;
-      save.removeAttribute('aria-busy'); save.disabled = false; cancel.disabled = false;
+      unlock();
+      save.removeAttribute('aria-busy');
+      if (mode() === 'edit' && document.activeElement === document.body) at?.focus?.({ preventScroll: true });
     }
   }
   function doCancel() {

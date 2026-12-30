@@ -9,7 +9,7 @@
   "intent": "记录动态：事件行、评论块、评论框，按时间正序",
   "specification": "rules/4-页面.md#48-记录详情页",
   "reference": "examples/record.html",
-  "api": "initComposer(form, { onSubmit(text) → boolean | Promise<boolean> })",
+  "api": "initComposer(form, { onSubmit(text) → 返回 false 或抛错算失败 })",
   "classes": [
     "wb-activity",
     "wb-composer-hint"

@@ -56,7 +56,7 @@ export function shortcutItems(): PaletteItem[];
 export function shellGroups(root: Root, options?: { accountItems?(): PaletteItem[]; showShortcuts?(): void }): PaletteGroup[];
 
 // ── Shortcuts ──
-export interface Shortcut { keys: string; label?: string; group?: string; when?(e?: KeyboardEvent): boolean; run?(e: KeyboardEvent): void; external?: boolean }
+export interface Shortcut { keys: string; label?: string; group?: string; when?(e?: KeyboardEvent): boolean; run?(e: KeyboardEvent): void; external?: boolean; inDialog?: boolean }
 export function registerShortcut(def: Shortcut): Release;
 export function listShortcuts(): { keys: string; label: string; group: string }[];
 export function formatKeys(keys: string): string[];
@@ -74,7 +74,7 @@ export function openConfirm(options: {
 }): { close(): void };
 export interface FormField { key: string; label: string; type?: 'text' | 'number' | 'select'; options?: string[]; value?: string; required?: boolean; hint?: string; inputmode?: string }
 export function openFormDialog(options: { root: Root; title: string; text?: string; fields?: FormField[]; submit?: string; onSubmit(values: Record<string, string>): boolean | string | Record<string, string> | Promise<boolean | string | Record<string, string>>; returnFocus?: HTMLElement }): { close(): void; dialog: HTMLDialogElement };
-export function openCreateDialog(options: { root: Root; title: string; scope?: string; fields?: { key: string; label: string; options: string[]; icon?: string; value?: string }[]; onSubmit(values: Record<string, string>): boolean | Promise<boolean>; returnFocus?: HTMLElement;
+export function openCreateDialog(options: { root: Root; title: string; scope?: string; fields?: { key: string; label: string; options: string[]; icon?: string; value?: string }[]; onSubmit(values: Record<string, string>): ActionResult; returnFocus?: HTMLElement;
   nameLabel?: string; inputs?: { key: string; label: string; placeholder?: string; maxlength?: number }[]; description?: string | false; check?(values: Record<string, string>): string | null | undefined | Promise<string | null | undefined> }): { close(): void };
 export function showBatchResult(options: { root: Root; action: string; noun: string; total: number; failed?: { name: string; reason: string }[]; returnFocus?: HTMLElement }): { close(): void } | null;
 export function openSplitDialog(options: { root: Root; title: string; sections: { id: string; label: string; icon?: string }[]; render(id: string): string; start?: string; onShow?(id: string, body: HTMLElement): void; returnFocus?: HTMLElement }): DialogHandle & { body: HTMLElement; show(id: string): void; current(): string };
@@ -104,12 +104,12 @@ export function treeTotals<T extends { id: unknown; parent?: unknown }>(rows: T[
 export function diffRecords<T extends Record<string, unknown>>(before: T[], after: T[], options?: { key?: string; fields?: (string | { key: string })[] }): { added: T[]; removed: T[]; changed: { id: string; before: T; after: T; fields: { field: string; from: unknown; to: unknown }[] }[]; unchanged: number };
 
 // ── Records and documents ──
-export function initComposer(form: HTMLFormElement, options: { onSubmit(text: string): boolean | Promise<boolean> }): Handle & { submit(): Promise<void> };
+export function initComposer(form: HTMLFormElement, options: { onSubmit(text: string): ActionResult }): Handle & { submit(): Promise<void> };
 export function initAnchorBar(nav: HTMLElement, options: { scroller: HTMLElement }): Handle & { refresh(): void };
 export interface ObjectProblem { control: HTMLElement; message: string; severity: 'error' | 'warning' }
 export function initObjectPage(root: Root, options?: {
   edit?: HTMLElement; footer?: HTMLElement; messages?: HTMLElement; validate?(root: Root): ObjectProblem[];
-  onSave?(values: Record<string, string>): Promise<void>; saved?: string; canEdit?(): boolean; changed?(): boolean;
+  onSave?(values: Record<string, string | boolean>): ActionResult; saved?: string; canEdit?(): boolean; changed?(): boolean;
   draft?: { interval?: number; onDraft(values: Record<string, string>): Promise<void>; onDiscard?(info: { changed: boolean }): void } | null;
 }): Handle & { enter(target?: HTMLElement): void; check(): ObjectProblem[]; save(): Promise<void>; cancel(): void; discard(): void; saveDraft(): Promise<void>; values(): Record<string, string>; isDirty(): boolean };
 export function personHTML(name: string, options?: { size?: 'xs' | 'sm' | 'md'; label?: string; compact?: boolean }): string;

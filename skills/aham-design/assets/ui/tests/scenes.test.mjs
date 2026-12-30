@@ -1,7 +1,10 @@
 // 五个场景样例的计算、设计实验室的差异包、契约的两个版本，以及场景清单和模式说明的对应关系。
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync, readdirSync, existsSync} from 'node:fs';
+import {readFileSync, readdirSync, existsSync, cpSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
 import {load as arrivalsOf, visibleTo, query, sendAll} from '../examples/arrivals-model.mjs';
 import * as req from '../examples/requisition-model.mjs';
 import * as insp from '../examples/inspection-model.mjs';
@@ -9,7 +12,7 @@ import {createScanner, createServer, load as scanLines} from '../examples/scan-m
 import {feed, view, STALE_AFTER} from '../examples/board-model.mjs';
 import {createHistory, precheck, toPack, apply, clean, PARAMS, baseOf, keyOf, weakPairs} from '../qa/studio/core.mjs';
 import {manifest, verify, diff} from '../scripts/manifest.mjs';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import {studioVars} from '../scripts/studio-vars.mjs';
 import {contracts, validate} from '../scripts/contracts.mjs';
 import {CHECKS} from '../qa/rule-checks.mjs';
@@ -176,4 +179,16 @@ test('manifest: a copy is verified and a removed name is reported', async () => 
   const old = structuredClone(now); old.variables['all:gone'] = {value: '1px'}; old.interfaces.push('initGone'); old.variables['all:row'].value = '30px';
   const d = diff(old, now);
   assert.deepEqual(d.breaking, ['变量 all:gone 没有了', '接口 initGone 没有了']); assert.deepEqual(d.changed, ['all:row：30px → 36px']);
+});
+
+test('manifest: the commit is written only when it is this kit\'s own repository', async t => {
+  const plugin = fileURLToPath(new URL('../../../../', root)), dir = mkdtempSync(join(tmpdir(), 'aham-consumer-')), ui = 'skills/aham-design/assets/ui';
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  // A product keeps a copy of the kit in its own repository: that repository's commit says nothing about the kit.
+  for (const f of ['tokens.json', '.claude-plugin', ui]) cpSync(join(plugin, f), join(dir, 'vendor', f), {recursive: true, filter: s => !/[\\/](?:node_modules|qa-results|examples)$/.test(s)});
+  const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...a], {cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}).trim();
+  git('init', '-q'); writeFileSync(join(dir, 'app.txt'), 'x'); git('add', 'app.txt'); git('commit', '-qm', 'x');
+  const copy = await import(pathToFileURL(join(dir, 'vendor', ui, 'scripts/manifest.mjs')));
+  assert.deepEqual((await copy.manifest()).source, {commit: null, clean: null});
+  if (existsSync(join(plugin, '.git'))) assert.match((await manifest()).source.commit, /^[0-9a-f]{40}$/);
 });

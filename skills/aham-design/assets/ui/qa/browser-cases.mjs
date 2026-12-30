@@ -139,6 +139,45 @@ test('Toast: repeated identical notifications share one live message', () => {
 test('Picker: successful async save returns focus to its enabled trigger', async () => {
   const b=button();ui.openPicker(b,{label:'Stage',options:['A','B'],current:'A',onSelect:()=>Promise.resolve(true)});q('[data-index="1"]').click();await wait(200);equal(document.activeElement,b,'focus returns after unlocking');
 });
+// 单据页最小结构：一个输入框、一个只在编辑态出现的按钮、页脚。
+function objectPage(options) {
+  fixture.innerHTML='<div class="doc" data-mode="read"><button class="wb-btn" id="op-edit">编辑</button><div class="wb-edit"><input class="wb-field" name="qty" value="1" aria-label="数量"></div><button class="wb-btn" id="op-add" data-edit-only>添加行</button><footer><button class="wb-msg-btn" type="button"></button><button class="wb-btn" data-action="cancel" type="button">取消</button><button class="wb-btn" data-action="save" type="button">保存</button></footer><div class="wb-popover" hidden></div></div>';
+  const doc=q('.doc'), page=own(ui.initObjectPage(doc,{edit:q('#op-edit'),footer:q('.doc footer'),messages:q('.doc .wb-popover'),...options}));
+  return {doc,page,qty:q('.doc [name=qty]'),save:q('.doc [data-action=save]')};
+}
+test('单据：保存期间锁住输入和增删行，结束后恢复', async () => {
+  const d=deferred(), seen=[], o=objectPage({onSave:v=>{seen.push(v.qty);return d.promise;}});
+  q('#op-edit').click();input(o.qty,'5');o.save.click();await wait();
+  assert(o.qty.disabled,'保存期间不能改值');assert(q('#op-add').disabled,'保存期间不能增删行');
+  d.resolve();await wait();equal(seen.join(),'5','存下提交时的值');equal(o.doc.dataset.mode,'read','成功后回到显示态');
+  q('#op-edit').click();assert(!o.qty.disabled&&!q('#op-add').disabled,'再次编辑时可用');
+});
+for (const result of [false,'reject']) test(`单据：onSave ${result} 不提示已保存，留在编辑态并还回焦点`, async () => {
+  const o=objectPage({saved:`单据测试已保存 ${result}`,onSave:()=>result==='reject'?Promise.reject(new Error('断网')):Promise.resolve(false)});
+  q('#op-edit').click();input(o.qty,'7');o.qty.focus();o.page.save();await wait();
+  equal(o.doc.dataset.mode,'edit','留在编辑态');equal(o.qty.value,'7','输入保留');assert(o.page.isDirty(),'仍算有改动');
+  assert(![...document.querySelectorAll('.wb-toast')].some(t=>t.textContent.includes(`单据测试已保存 ${result}`)),'不提示已保存');
+  equal(document.activeElement,o.qty,'焦点回到输入框');
+});
+test('新建和评论：回调不返回值算成功，不会重复提交', async () => {
+  let created=0,sent=0;own(ui.openCreateDialog({root,title:'新建',onSubmit:async()=>{created++;}}));
+  const f=q('.wb-create form');input(f.elements.title,'甲');submit(f);await wait(250);equal(created,1,'只建一条');assert(!q('.wb-create'),'成功后关闭');
+  fixture.innerHTML='<form><textarea aria-label="评论"></textarea><button type="submit">发送</button></form>';
+  const form=q('#fixture form'),h=own(ui.initComposer(form,{onSubmit:async()=>{sent++;}}));input(form.querySelector('textarea'),'已核对');await h.submit();
+  equal(sent,1,'发送一次');equal(form.querySelector('textarea').value,'','发送后清空');equal(form.querySelector('[role=alert]').textContent,'','不报失败');
+});
+test('快捷键：弹窗打开时不执行页面快捷键，关闭后恢复', async () => {
+  let page=0,inside=0;const press=(key,more={})=>document.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true,...more}));
+  for(const off of [ui.registerShortcut({keys:'c',run:()=>page++}),ui.registerShortcut({keys:'g z',run:()=>page++}),ui.registerShortcut({keys:'mod+s',run:()=>page++}),ui.registerShortcut({keys:'x',inDialog:true,run:()=>inside++})])cleanups.push(off);
+  const h=own(ui.openConfirm({root,title:'删除测试记录',onConfirm:()=>true}));
+  press('c');press('g');press('z');press('s',{ctrlKey:true});press('x');equal(page,0,'页面快捷键不执行');equal(inside,1,'标了 inDialog 的照常执行');
+  h.close();await wait(250);press('c');equal(page,1,'关闭后恢复');
+});
+test('快捷键：命令面板打开时还能用同一个键关闭，但不叠在别的弹窗上', async () => {
+  const mod=()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true,cancelable:true})), open=()=>Boolean(q('.wb-palette[open]'));
+  own(ui.initPalette({root,groups:()=>[]}));mod();assert(open(),'打开');mod();assert(!open(),'再按一次关闭');
+  own(ui.openConfirm({root,title:'删除测试记录',onConfirm:()=>true}));mod();assert(!open(),'不叠在确认框上');
+});
 // Equal-specificity pseudo-state replicas test the complete style matrix. CI additionally uses real pointer input.
 const sheet = document.createElement('style');
 async function stateStyles(){

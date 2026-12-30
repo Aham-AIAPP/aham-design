@@ -55,7 +55,7 @@ export function openCreateDialog({ root, title: heading, scope, fields = [], onS
       const problem = await check?.(values);
       if (modal.closed) return;
       if (problem) { fail(problem); return; }
-      if (!await onSubmit(values)) throw new Error('创建失败，内容已保留，可以重试。');
+      if (await onSubmit(values) === false) throw new Error('创建失败，内容已保留，可以重试。');
       if (modal.closed) return;
       if (form.elements.more.checked) {
         name.value = ''; desc.value = ''; inputs.forEach(f => { form.elements[f.key].value = ''; });

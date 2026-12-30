@@ -9,7 +9,7 @@
   "intent": "统一快捷键表：登记后才能出现在界面提示和帮助列表里",
   "specification": "rules/7-键盘与命令.md#71-快捷键表",
   "reference": "examples/list.html",
-  "api": "registerShortcut({ keys, label, group, when?, run?, external? }) / listShortcuts() / formatKeys(keys) / setSingleKeyShortcuts(on) / singleKeyShortcuts() / initTooltips(root)",
+  "api": "registerShortcut({ keys, label, group, when?, run?, external?, inDialog? }) / listShortcuts() / formatKeys(keys) / setSingleKeyShortcuts(on) / singleKeyShortcuts() / initTooltips(root)",
   "variantDimensions": [
     {
       "axis": "scope",
