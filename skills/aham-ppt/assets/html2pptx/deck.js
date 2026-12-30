@@ -11,7 +11,11 @@ function loadDeck(dir) {
   return order.map(id => {
     const file = path.join(slidesDir, id + '.html');
     if (!fs.existsSync(file)) throw new Error(`deck.json 里的 ${id} 没有对应文件 ${file}`);
-    return { id, html: fs.readFileSync(file, 'utf8') };
+    const html = fs.readFileSync(file, 'utf8');
+    // 少了 <section> 这一页会整页丢失，多了只留第一个
+    const pages = (html.replace(/<!--[\s\S]*?-->/g, '').match(/<section\b/g) || []).length;
+    if (pages !== 1) throw new Error(`${id}.html 里有 ${pages} 个 <section>，每个文件要恰好写一页，用一个 <section> 包住`);
+    return { id, html };
   });
 }
 

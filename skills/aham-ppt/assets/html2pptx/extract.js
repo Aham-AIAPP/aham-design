@@ -20,6 +20,9 @@
     if (!v) return ''; const d = document.createElement('i'); d.style.color = v; document.body.appendChild(d);
     const c = getComputedStyle(d).color; d.remove(); return c;
   }
+  // XML 不允许的控制字符会让 PPTX 打不开。\x0b 是 Word 的软换行，换成换行
+  const xmlText = s => (s || '').replace(/\x0b/g, '\n').replace(/[\x00-\x08\x0c\x0e-\x1f\ufffe\uffff]/g, '');
+  window.xmlText = xmlText;
   const alpha = s => { const c = rgba(s); return c ? c.a : 1; };
   const px = v => parseFloat(v) || 0;
 
@@ -36,7 +39,7 @@
     (function walk(n) {
       for (const c of n.childNodes) {
         if (c.nodeType === 3) {
-          let t = c.textContent; if (!pre) t = t.replace(/\s+/g, ' '); if (!t) continue;
+          let t = xmlText(c.textContent); if (!pre) t = t.replace(/\s+/g, ' '); if (!t) continue;
           const st = getComputedStyle(c.parentElement);
           out.push({ text: t, color: hex(st.color, under), bold: +st.fontWeight >= 600, italic: st.fontStyle === 'italic' });
         } else if (c.nodeType === 1) { if (c.localName === 'br') out.push({ br: true }); else walk(c); }
@@ -75,7 +78,7 @@
       const scs = getComputedStyle(sec), bgc = rgba(scs.backgroundColor);
       const under = bgc && bgc.a > 0 ? bgc : { r: 255, g: 255, b: 255 };
       const issues = [], els = [];
-      const notes = [...sec.querySelectorAll('aside')].map(a => a.textContent.trim()).filter(Boolean).join('\n');
+      const notes = [...sec.querySelectorAll('aside')].map(a => xmlText(a.textContent).trim()).filter(Boolean).join('\n');
       for (const el of sec.children) {
         const tag = el.localName;
         if (tag === 'aside' || tag === 'script' || tag === 'style') continue;
@@ -91,7 +94,7 @@
         }
         if (tag === 'svg' || tag === 'img') {
           if (!box.w || !box.h) issues.push(['ERROR', `${tag} 宽或高为 0`]);
-          const o = { tag, ...box, alt: el.getAttribute('aria-label') || el.getAttribute('alt') || '' };
+          const o = { tag, ...box, alt: xmlText(el.getAttribute('aria-label') || el.getAttribute('alt')) };
           if (tag === 'img') o.src = el.getAttribute('src');
           else { const c = el.cloneNode(true); c.setAttribute('width', box.w); c.setAttribute('height', box.h); c.removeAttribute('style'); o.svg = c.outerHTML; }
           els.push(o); continue;

@@ -135,5 +135,6 @@ async function render(slides) {
   }
   await pres.writeFile({ fileName: OUT });
   console.log(OUT, data.length, 'slides', JSON.stringify(stat), 'icons unique', icons.size);
-  if (warn.length) { console.error('导出时丢失的效果（先运行 check_slides.js 改掉）：\n' + warn.join('\n')); }
+  // 文件照常写出供查看，退出码为 1：缺了内容的不能交付
+  if (warn.length) { console.error('已导出，但下面这些没有导出去（运行 check_slides.js 逐条改掉）：\n' + warn.join('\n')); process.exitCode = 1; }
 })().catch(e => { console.error(e.message || e); process.exit(1); });
